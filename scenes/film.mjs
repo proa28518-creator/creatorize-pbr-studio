@@ -87,11 +87,11 @@ export default {
   lowCams: false,
   world: { set: 'own', setOpts: { post: POST } },
   cast: {
-    captain: { spec: 's4_lt', at: [-0.66, 0.25], ry: 180 },
-    copilot: { spec: 'inspector', at: [0.66, 0.25], ry: 180 },
+    captain: { spec: 'inspector', at: [-0.66, 0.25], ry: 180 },
+    copilot: { spec: 'passenger', at: [0.66, 0.25], ry: 180 },
     fueler:  { spec: 'engineer', at: [60.3, 1.4], ry: 12 },
-    kid:     { spec: 's4_kid', at: [119.2, 2.5], ry: 25 },
-    racer:   { spec: 'teen', at: [121.3, 1.8], ry: -20 },
+    kid:     { spec: 'townsperson', at: [119.2, 2.5], ry: 25 },
+    racer:   { spec: 'boss', at: [121.3, 1.8], ry: -20 },
   },
   voice: {
     file: 'voice/vo_trimmed.wav',
