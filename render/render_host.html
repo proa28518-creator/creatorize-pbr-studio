@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: 'ArabyCap';
+    src: url('/fonts/NotoKufiArabic-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-style: normal;
+  }
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="out"></canvas>
+<script type="module">
+  import { initFilm } from '/cartoon/engine.js';
+
+  const outCanvas = document.getElementById('out');
+  const outCtx = outCanvas.getContext('2d');
+  let F = null;
+  let words = [];
+
+  window.bootFilm = async ({ width = 1080, height = 1920, film = 'scenes/film.mjs' }) => {
+    await document.fonts.load('700 64px ArabyCap');
+    await document.fonts.ready;
+    outCanvas.width = width;
+    outCanvas.height = height;
+
+    try {
+      const wRes = await fetch('/project/voice/words.json');
+      if (wRes.ok) {
+        const wJson = await wRes.json();
+        words = wJson.words || [];
+      }
+    } catch {}
+
+    const glCanvas = document.createElement('canvas');
+    F = await initFilm({
+      engineBase: '/cartoon/',
+      projectBase: '/project/',
+      film,
+      width,
+      height,
+      canvas: glCanvas,
+      captions: false,
+    });
+    return {
+      dur: F.info.dur,
+      N: F.info.N,
+      fps: F.info.fps,
+      W: F.info.W,
+      H: F.info.H,
+      look: F.info.look,
+      chars: F.info.chars,
+      shots: F.info.shots.length,
+    };
+  };
+
+  window.renderFrame = async (t) => {
+    const r = await F.frame(t);
+    outCtx.clearRect(0, 0, outCanvas.width, outCanvas.height);
+    outCtx.drawImage(r.canvas, 0, 0, outCanvas.width, outCanvas.height);
+
+    const active = words.find(w => t >= w.start && t < w.end + 0.04);
+    if (active && active.word) {
+      const W = outCanvas.width;
+      const H = outCanvas.height;
+      const fontSize = Math.round(W * 0.115);
+      const pop = 1 + 0.08 * Math.exp(-Math.max(0, t - active.start) * 18);
+      outCtx.save();
+      outCtx.translate(W / 2, H * 0.70);
+      outCtx.scale(pop, pop);
+      outCtx.font = `700 ${fontSize}px 'ArabyCap', sans-serif`;
+      outCtx.textAlign = 'center';
+      outCtx.textBaseline = 'middle';
+      outCtx.direction = 'rtl';
+      outCtx.lineJoin = 'round';
+      outCtx.miterLimit = 2;
+      outCtx.lineWidth = Math.round(fontSize * 0.24);
+      outCtx.strokeStyle = '#0d0b12';
+      outCtx.strokeText(active.word, 0, 0);
+      outCtx.fillStyle = '#ffffff';
+      outCtx.fillText(active.word, 0, 0);
+      outCtx.restore();
+    }
+
+    return outCanvas.toDataURL('image/jpeg', 0.93).slice('data:image/jpeg;base64,'.length);
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "creatorize-pbr-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "stills": "node render/render_shard.mjs --stills=1.1,4.8,6.8,9.6 --width=540 --height=960 --out=out_stills",
+    "render:local": "node render/render_shard.mjs --shard=0 --shards=1 --workers=2 --width=540 --height=960 --out=out_frames"
+  },
+  "dependencies": {
+    "three": "^0.170.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.0"
+  }
+}

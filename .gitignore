@@ -1,0 +1,6 @@
+node_modules/
+out_stills/
+out_frames/
+shard_*/
+*.mp4
+.DS_Store
