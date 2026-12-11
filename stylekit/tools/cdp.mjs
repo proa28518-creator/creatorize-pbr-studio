@@ -44,7 +44,7 @@ export async function launch(opts = {}) {
     '--hide-scrollbars', '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--disable-background-networking',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', '--disable-component-update',
     '--disable-features=Translate,MediaRouter,OptimizationHints,DialMediaRouteProvider', '--autoplay-policy=no-user-gesture-required',
-    '--no-sandbox', '--disable-dev-shm-usage',
+    '--no-sandbox', '--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader',
     ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : []), ...(opts.args ?? []), 'about:blank'];
   const proc = spawn(b.path, args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], detached: false });
   let stderr = ''; proc.stderr.on('data', d => { stderr = (stderr + d).slice(-4000); });
