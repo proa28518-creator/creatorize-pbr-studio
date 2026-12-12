@@ -1,0 +1,53 @@
+{
+  "_doc": "c70_delivery_courier | مندوب توصيل (Delivery Courier) | المهن اليومية",
+  "id": "engineer",
+  "head": {},
+  "face": {
+    "eyeSize": 1.0,
+    "browThick": 1.25,
+    "mouthWidth": 1.0
+  },
+  "hair": {
+    "style": "short",
+    "colour": "#2c2420",
+    "seed": 70
+  },
+  "hat": {
+    "kind": "ballcap",
+    "crown": "#2e7d52",
+    "bill": "#1f5939"
+  },
+  "torso": {
+    "body": {
+      "build": "slim",
+      "W": 0.66,
+      "H": 0.9,
+      "band": 0.13
+    },
+    "outfit": {
+      "layers": [
+        {
+          "t": "shirt",
+          "color": "#3c9665",
+          "collar": "point"
+        },
+        {
+          "t": "pocket",
+          "x": 0.42,
+          "y": 0.62,
+          "w": 0.18,
+          "h": 0.1,
+          "color": "#e8c448"
+        }
+      ],
+      "trousers": "#2d343a"
+    }
+  },
+  "limbs": {
+    "legLen": 1.28,
+    "armLen": 0.95,
+    "width": 0.06,
+    "handR": 0.06
+  },
+  "hide": []
+}

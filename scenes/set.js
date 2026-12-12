@@ -1,22 +1,19 @@
-// Zero-Blender PBR Set for "Gimli Glider" (الجيملي جلايدر) — 4-Zone World:
-// Cockpit [0,0], Montreal Tarmac [60,0], Gimli Raceway [120,0], High-Altitude Flight & KG/LB Ending [180,0]
+// Gimli Glider (Air Canada Flight 143, 1983) — True Boeing 767 & Cockpit Zero-Blender PBR Set
 import { createLightRig } from '/cartoon/world/look/lights.js';
 import { createKit } from '/cartoon/world/look/rigkit.js';
 import { createPost } from '/cartoon/world/look/post.js';
 import { createRigShade } from '/cartoon/world/look/rigshade.js';
 
 const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
-const clamp01 = x => Math.max(0, Math.min(1, x));
-const smooth = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-function canvasTex(THREE, size, draw, repeat = true) {
+function canvasTex(THREE, w, h, draw, color = false) {
   const c = document.createElement('canvas');
-  c.width = c.height = size;
-  draw(c.getContext('2d'), size);
+  c.width = w; c.height = h;
+  draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
-  t.colorSpace = THREE.NoColorSpace;
+  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   return t;
 }
 
@@ -35,288 +32,372 @@ function splatter(g, S, n, a, r0, r1, seed, cols = ['#000', '#fff']) {
   g.globalAlpha = 1;
 }
 
-const metalRivetsC = (g, S) => {
-  const R = rng(202);
-  g.fillStyle = '#c8cfd6';
+// Bright weathered wet runway concrete/asphalt with joints & tire skid streaks
+const asphaltWetC = (g, S) => {
+  const R = rng(77);
+  g.fillStyle = '#a2a9b4';
   g.fillRect(0, 0, S, S);
-  const step = S / 4;
-  for (let y = 0; y < S; y += step) {
-    g.fillStyle = 'rgba(25,32,40,0.38)';
-    g.fillRect(0, y, S, 2.5);
-    for (let x = 16; x < S; x += 24) {
-      g.fillStyle = 'rgba(255,255,255,0.5)';
-      g.beginPath(); g.arc(x, y + 10, 2.2, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(20,25,30,0.55)';
-      g.beginPath(); g.arc(x + 1, y + 11, 2.0, 0, Math.PI * 2); g.fill();
-    }
-  }
-  for (let x = 0; x < S; x += step) {
-    g.fillStyle = 'rgba(25,32,40,0.32)';
-    g.fillRect(x, 0, 2.5, S);
-  }
-  splatter(g, S, 260, 0.06, 3, 24, 33, ['#2c3440', '#eef3f8']);
-  for (let i = 0; i < 40; i++) {
-    g.globalAlpha = 0.05;
-    g.fillStyle = '#404852';
-    g.fillRect(0, R() * S, S, 1.5);
+  splatter(g, S, 1300, 0.14, 2, 20, 19, ['#484e58', '#d4dae2', '#2b3038']);
+  g.strokeStyle = 'rgba(26, 30, 38, 0.68)';
+  g.lineWidth = 3;
+  for (let y = 0; y < S; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); }
+  for (let x = 0; x < S; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke(); }
+  for (let i = 0; i < 14; i++) {
+    g.globalAlpha = 0.14 + R() * 0.10;
+    g.fillStyle = '#20242a';
+    g.fillRect(R() * S, 0, 5 + R() * 12, S);
   }
   g.globalAlpha = 1;
 };
 
-const asphaltC = (g, S) => {
-  const R = rng(404);
-  g.fillStyle = '#3b3e44';
+// Brushed riveted aircraft aluminum with panel shade variation
+const aircraftAlumC = (g, S) => {
+  const R = rng(303);
+  g.fillStyle = '#dce2ea';
   g.fillRect(0, 0, S, S);
-  splatter(g, S, 900, 0.14, 1.5, 8, 77, ['#1e2024', '#585c64', '#2b2e33']);
-  g.strokeStyle = 'rgba(12,13,16,0.55)';
-  g.lineWidth = 2;
-  for (let c = 0; c < 6; c++) {
-    g.beginPath();
-    let x = R() * S, y = R() * S;
-    g.moveTo(x, y);
-    for (let k = 0; k < 8; k++) {
-      x += (R() - 0.5) * 70;
-      y += (R() - 0.5) * 70;
-      g.lineTo(x, y);
-    }
-    g.stroke();
-  }
-};
-
-const concreteC = (g, S) => {
-  const R = rng(505);
-  g.fillStyle = '#9aa0a6';
-  g.fillRect(0, 0, S, S);
-  const step = S / 2;
-  g.fillStyle = 'rgba(30,34,38,0.55)';
-  g.fillRect(0, 0, S, 3);
-  g.fillRect(0, step, S, 3);
-  g.fillRect(0, 0, 3, S);
-  g.fillRect(step, 0, 3, S);
-  splatter(g, S, 420, 0.09, 3, 28, 88, ['#545960', '#c4c8cc', '#3a3832']);
-  for (let i = 0; i < 12; i++) {
-    g.globalAlpha = 0.08;
-    g.fillStyle = '#24221e';
-    g.beginPath(); g.arc(R() * S, R() * S, 8 + R() * 18, 0, Math.PI * 2); g.fill();
-  }
-  g.globalAlpha = 1;
-};
-
-const panelC = (g, S) => {
-  g.fillStyle = '#242a32';
-  g.fillRect(0, 0, S, S);
-  const R = rng(606);
-  for (let y = 16; y < S; y += 64) {
-    for (let x = 16; x < S; x += 64) {
-      g.fillStyle = '#14181e';
-      g.fillRect(x, y, 48, 48);
-      g.strokeStyle = '#485260';
-      g.lineWidth = 2;
-      g.strokeRect(x, y, 48, 48);
-      if (R() > 0.35) {
-        g.fillStyle = '#38b878';
-        g.beginPath(); g.arc(x + 24, y + 24, 14, 0, Math.PI * 2); g.fill();
-      } else {
-        g.fillStyle = '#e08a28';
-        g.fillRect(x + 10, y + 18, 28, 12);
+  const ph = 64, pw = 128;
+  for (let y = 0; y < S; y += ph) {
+    for (let x = 0; x < S; x += pw) {
+      const v = Math.round(216 + (R() - 0.5) * 24);
+      g.fillStyle = `rgb(${v}, ${v + 4}, ${v + 8})`;
+      g.fillRect(x, y, pw, ph);
+      for (let k = 0; k < 10; k++) {
+        g.globalAlpha = 0.06;
+        g.fillStyle = R() > 0.5 ? '#ffffff' : '#687484';
+        g.fillRect(x, y + R() * ph, pw, 1.5);
       }
+      g.globalAlpha = 1;
+    }
+  }
+  g.strokeStyle = 'rgba(42, 50, 62, 0.52)';
+  g.lineWidth = 2;
+  for (let y = 0; y < S; y += ph) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); }
+  for (let x = 0; x < S; x += pw) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke(); }
+  g.fillStyle = 'rgba(32, 40, 50, 0.65)';
+  for (let y = 8; y < S; y += ph) {
+    for (let x = 10; x < S; x += 20) {
+      g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill();
     }
   }
 };
 
-// High-contrast KG != LB Fueling Slip & 50% Tank Gauge Texture
-const kgLbSlipC = (g, S) => {
-  g.fillStyle = '#f5f0e4';
+// Smooth cockpit trim (no tile grid!)
+const cockpitTrimC = (g, S) => {
+  g.fillStyle = '#788290';
   g.fillRect(0, 0, S, S);
-  g.strokeStyle = '#1c222b';
-  g.lineWidth = 14;
-  g.strokeRect(14, 14, S - 28, S - 28);
-
-  // Header bar
-  g.fillStyle = '#c82424';
-  g.fillRect(28, 28, S - 56, 74);
-  g.fillStyle = '#ffffff';
-  g.font = 'bold 42px sans-serif';
-  g.textAlign = 'center';
-  g.fillText('FUEL SLIP #767', S / 2, 78);
-
-  // Big KG != LB comparison
-  g.fillStyle = '#141820';
-  g.font = 'bold 74px sans-serif';
-  g.fillText('KG  ≠  LB', S / 2, 186);
-
-  // Numbers row
-  g.fillStyle = '#2255aa';
-  g.font = 'bold 36px sans-serif';
-  g.fillText('22,300 KG (NEEDED)', S / 2, 248);
-  g.fillStyle = '#c82424';
-  g.fillText('22,300 LB (LOADED!)', S / 2, 298);
-
-  // Half-full Fuel Gauge Bar (50%)
-  g.fillStyle = '#22262c';
-  g.fillRect(54, 344, S - 108, 66);
-  g.fillStyle = '#e83828';
-  g.fillRect(62, 352, (S - 124) * 0.45, 50);
-  g.strokeStyle = '#ffffff';
-  g.lineWidth = 4;
-  g.beginPath();
-  g.moveTo(S / 2, 336);
-  g.lineTo(S / 2, 418);
-  g.stroke();
-
-  g.fillStyle = '#141820';
-  g.font = 'bold 38px sans-serif';
-  g.fillText('FUEL: 45% (HALF!)', S / 2, 468);
+  splatter(g, S, 650, 0.08, 3, 22, 88, ['#3a4250', '#aeb8c6']);
 };
 
-const SUN_DIR = norm([0.55, 0.34, -0.76]);
+// Soft fluffy cloud deck texture for 12km altitude floor
+const cloudDeckC = (g, S) => {
+  const R = rng(512);
+  g.fillStyle = '#9aaec8';
+  g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 220; i++) {
+    const cx = R() * S, cy = R() * S, rad = 22 + R() * 58;
+    const grd = g.createRadialGradient(cx, cy, 2, cx, cy, rad);
+    grd.addColorStop(0, 'rgba(246, 249, 255, 0.68)');
+    grd.addColorStop(0.55, 'rgba(210, 224, 242, 0.35)');
+    grd.addColorStop(1, 'rgba(154, 174, 200, 0)');
+    g.fillStyle = grd;
+    g.beginPath(); g.arc(cx, cy, rad, 0, 7); g.fill();
+  }
+};
 
+// Detailed Boeing 767 Instrument Panel (circular dials + EICAS + switches)
+const cockpitDashC = (g, w, h) => {
+  g.fillStyle = '#181e28';
+  g.fillRect(0, 0, w, h);
+  // Subtle panel bevels
+  g.strokeStyle = '#323c4e';
+  g.lineWidth = 4;
+  g.strokeRect(8, 8, w - 16, h - 16);
+
+  const drawDial = (cx, cy, r, label, needleAng, warn = false) => {
+    g.fillStyle = '#090e16';
+    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
+    g.strokeStyle = warn ? '#ff3a3a' : '#6e7e94';
+    g.lineWidth = 4;
+    g.stroke();
+    for (let a = 0; a < 12; a++) {
+      const ang = (a / 12) * Math.PI * 2;
+      g.strokeStyle = '#d8e4f2';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(cx + Math.cos(ang) * (r * 0.72), cy + Math.sin(ang) * (r * 0.72));
+      g.lineTo(cx + Math.cos(ang) * (r * 0.90), cy + Math.sin(ang) * (r * 0.90));
+      g.stroke();
+    }
+    g.strokeStyle = warn ? '#ff4444' : '#ffaa33';
+    g.lineWidth = 3.5;
+    g.beginPath();
+    g.moveTo(cx, cy);
+    g.lineTo(cx + Math.cos(needleAng) * (r * 0.76), cy + Math.sin(needleAng) * (r * 0.76));
+    g.stroke();
+    g.fillStyle = '#9eb4cc';
+    g.font = 'bold 14px monospace';
+    g.textAlign = 'center';
+    g.fillText(label, cx, cy + r * 0.45);
+  };
+
+  // Pilot & Copilot flight instruments
+  drawDial(110, 120, 56, 'AIRSPD', -2.4);
+  drawDial(240, 120, 56, 'ALT 12K', -0.9);
+  drawDial(784, 120, 56, 'ALT 12K', -0.9);
+  drawDial(914, 120, 56, 'V/S', 0.4, true);
+
+  // Center EICAS screens
+  const drawEICAS = (x, y, sw, sh, title, line1, line2) => {
+    g.fillStyle = '#061420';
+    g.fillRect(x, y, sw, sh);
+    g.strokeStyle = '#26d4e8';
+    g.lineWidth = 3;
+    g.strokeRect(x, y, sw, sh);
+    g.fillStyle = '#26e89a';
+    g.font = 'bold 20px monospace';
+    g.textAlign = 'left';
+    g.fillText(title, x + 14, y + 32);
+    g.fillStyle = '#ff3838';
+    g.fillText(line1, x + 14, y + 66);
+    g.fillStyle = '#ffbb33';
+    g.fillText(line2, x + 14, y + 98);
+  };
+  drawEICAS(340, 42, 162, 130, 'EICAS L', 'L FUEL LOW', 'ENG 1: 0%');
+  drawEICAS(522, 42, 162, 130, 'EICAS R', 'KG != LB', 'ENG 2: 0%');
+
+  // Switch rows at bottom
+  for (let i = 0; i < 20; i++) {
+    g.fillStyle = (i % 5 === 0) ? '#ff3a3a' : (i % 3 === 0 ? '#28e088' : '#7a889a');
+    g.fillRect(60 + i * 46, 210, 20, 26);
+  }
+};
+
+const fuelSlipC = (g, w, h) => {
+  g.fillStyle = '#eef1f6';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#18202c';
+  g.lineWidth = 10;
+  g.strokeRect(10, 10, w - 20, h - 20);
+  g.fillStyle = '#b82222';
+  g.fillRect(15, 15, w - 30, 86);
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 46px sans-serif';
+  g.textAlign = 'center';
+  g.fillText('FUEL SLIP #767 — MONTREAL', w / 2, 74);
+  g.fillStyle = '#141922';
+  g.font = 'bold 68px sans-serif';
+  g.fillText('KG  ≠  LB', w / 2, 180);
+  g.fillStyle = '#1b559c';
+  g.font = 'bold 44px sans-serif';
+  g.fillText('22,300 KG  (NEEDED)', w / 2, 255);
+  g.fillStyle = '#c82828';
+  g.fillText('22,300 LB  (LOADED!)', w / 2, 318);
+  g.fillStyle = '#cfd6e0';
+  g.fillRect(70, 360, w - 140, 60);
+  g.fillStyle = '#d82828';
+  g.fillRect(70, 360, (w - 140) * 0.45, 60);
+  g.strokeStyle = '#1d2430';
+  g.lineWidth = 6;
+  g.strokeRect(70, 360, w - 140, 60);
+  g.fillStyle = '#141922';
+  g.font = 'bold 38px sans-serif';
+  g.fillText('FUEL: 45% (HALF TANK!)', w / 2, 470);
+};
+
+const banner2008C = (g, w, h) => {
+  g.fillStyle = '#101826';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#f2b749';
+  g.lineWidth = 10;
+  g.strokeRect(10, 10, w - 20, h - 20);
+  g.fillStyle = '#ffffff';
+  g.font = 'bold 62px sans-serif';
+  g.textAlign = 'center';
+  g.fillText('69 SURVIVORS • 0 FATALITIES', w / 2, 130);
+  g.fillStyle = '#f2b749';
+  g.font = 'bold 72px sans-serif';
+  g.fillText('FLEW UNTIL 2008', w / 2, 240);
+};
+
+const SUN_SKY = norm([0.62, 0.34, -0.70]);
 const PLACES = {
-  cockpit: {
-    sky: [0.16, 0.26, 0.46],
-    ground: [0.06, 0.08, 0.12],
-    fog: { color: '#162032', density: 0.0035 },
-    ao: { floor: 0, h: 1.2, amt: 0.48 },
+  sky: {
+    sky: [0.22, 0.34, 0.54],
+    ground: [0.16, 0.20, 0.32],
+    fog: { color: '#7a92b8', density: 0.0016 },
+    ao: { floor: -30, h: 2, amt: 0.2 },
     lights: [
-      { id: 'sun', kind: 'sun', dir: norm([0.3, 0.22, -0.92]), color: [0.55, 0.72, 1.0], power: 1.15, wrap: 0.28 },
-      { id: 'dash', kind: 'point', pos: [0, 1.15, -1.1], color: [0.30, 0.92, 0.62], power: 2.0, range: 6.0, fall: 1.4, wrap: 0.4 },
-      { id: 'alarm', kind: 'point', pos: [0, 1.65, -0.9], color: [1.0, 0.12, 0.06], power: 0.0, range: 7.5, fall: 1.3, wrap: 0.5 },
-      { id: 'warmSide', kind: 'sun', dir: norm([-0.85, 0.25, -0.45]), color: [1.0, 0.68, 0.30], power: 0.0, wrap: 0.25 },
-      { id: 'fill', kind: 'sun', dir: norm([-0.4, 0.5, 0.7]), color: [0.40, 0.58, 0.92], power: 0.48, wrap: 0.5 },
+      { id: 'sun', kind: 'sun', dir: SUN_SKY, color: [1.0, 0.84, 0.62], power: 1.95, wrap: 0.22 },
+      { id: 'fill', kind: 'sun', dir: norm([-0.6, 0.45, 0.65]), color: [0.48, 0.66, 0.96], power: 0.68, wrap: 0.45 },
     ],
   },
-  tarmac: {
-    sky: [0.42, 0.58, 0.82],
-    ground: [0.22, 0.20, 0.18],
-    fog: { color: '#b8cbe0', density: 0.0030 },
-    ao: { floor: 0, h: 1.4, amt: 0.42 },
+  montreal: {
+    sky: [0.30, 0.40, 0.56],
+    ground: [0.18, 0.20, 0.24],
+    fog: { color: '#7c8ea6', density: 0.0020 },
+    ao: { floor: 0, h: 1.2, amt: 0.32 },
     lights: [
-      { id: 'sun', kind: 'sun', dir: norm([0.62, 0.52, 0.58]), color: [1.0, 0.94, 0.84], power: 1.65, wrap: 0.24 },
-      { id: 'fill', kind: 'sun', dir: norm([-0.6, 0.45, -0.65]), color: [0.52, 0.70, 0.98], power: 0.62, wrap: 0.45 },
+      { id: 'sun', kind: 'sun', dir: norm([-0.45, 0.62, 0.64]), color: [1.0, 0.94, 0.84], power: 1.90, wrap: 0.25 },
+      { id: 'rampLamp', kind: 'point', pos: [396.8, 5.2, 2.5], color: [1.0, 0.82, 0.50], power: 4.8, fall: 0.04, range: 30, wrap: 0.30 },
+      { id: 'fill', kind: 'sun', dir: norm([0.6, 0.42, 0.5]), color: [0.54, 0.68, 0.90], power: 0.68, wrap: 0.48 },
+    ],
+  },
+  cockpit: {
+    sky: [0.10, 0.14, 0.26],
+    ground: [0.06, 0.07, 0.12],
+    fog: { color: '#182238', density: 0.0014 },
+    ao: { floor: 0, h: 1.2, amt: 0.36 },
+    lights: [
+      { id: 'sun', kind: 'sun', dir: norm([0.35, 0.48, 0.80]), color: [0.68, 0.78, 0.98], power: 0.95, wrap: 0.32 },
+      { id: 'alarm', kind: 'point', pos: [-0.65, 1.85, 401.2], color: [1.0, 0.10, 0.10], power: 0.0, fall: 0.10, range: 12, wrap: 0.32 },
+      { id: 'dash', kind: 'point', pos: [0.0, 1.45, 401.0], color: [0.24, 0.88, 0.98], power: 2.2, fall: 0.16, range: 8, wrap: 0.38 },
     ],
   },
   gimli: {
-    sky: [0.38, 0.44, 0.58],
-    ground: [0.20, 0.16, 0.13],
-    fog: { color: '#d6a47a', density: 0.0036 },
-    ao: { floor: 0, h: 1.5, amt: 0.45 },
+    sky: [0.34, 0.36, 0.48],
+    ground: [0.16, 0.15, 0.14],
+    fog: { color: '#b48f70', density: 0.0020 },
+    ao: { floor: 0, h: 1.2, amt: 0.34 },
     lights: [
-      { id: 'sun', kind: 'sun', dir: SUN_DIR, color: [1.0, 0.78, 0.48], power: 1.55, wrap: 0.22 },
-      { id: 'fill', kind: 'sun', dir: norm([-0.6, 0.45, 0.65]), color: [0.48, 0.66, 0.96], power: 0.55, wrap: 0.45 },
-      { id: 'sparks', kind: 'point', pos: [120, 0.4, -4.0], color: [1.0, 0.62, 0.16], power: 0.0, range: 16, fall: 1.1, wrap: 0.5 },
-    ],
-  },
-  flight: {
-    sky: [0.30, 0.48, 0.78],
-    ground: [0.16, 0.24, 0.42],
-    fog: { color: '#7ea2d0', density: 0.0022 },
-    ao: { floor: 0, h: 1.5, amt: 0.2 },
-    lights: [
-      { id: 'sun', kind: 'sun', dir: norm([0.55, 0.50, 0.66]), color: [1.0, 0.90, 0.75], power: 1.65, wrap: 0.25 },
-      { id: 'fill', kind: 'sun', dir: norm([-0.6, 0.4, -0.65]), color: [0.52, 0.72, 0.98], power: 0.65, wrap: 0.45 },
+      { id: 'sun', kind: 'sun', dir: norm([0.68, 0.36, -0.64]), color: [1.0, 0.78, 0.52], power: 1.95, wrap: 0.22 },
+      { id: 'fill', kind: 'sun', dir: norm([-0.55, 0.48, 0.66]), color: [0.50, 0.64, 0.88], power: 0.66, wrap: 0.46 },
+      { id: 'sparks', kind: 'point', pos: [-400, 0.5, 0], color: [1.0, 0.48, 0.12], power: 0.0, fall: 0.04, range: 24, wrap: 0.25 },
     ],
   },
 };
 
-function buildPlaneModel(THREE, matBody, matDark, matRed, matGlass, matTire) {
+// True Aerodynamic Boeing 767 with Lathe Fuselage, Swept Wings, Swept Tail, Pylon Turbofans & Curved Cockpit Windows
+function makeBoeing767(THREE, M) {
   const g = new THREE.Group();
-  const fuse = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 14.0, 20), matBody);
-  fuse.rotation.x = Math.PI / 2;
-  fuse.position.set(0, 2.2, 0);
-  g.add(fuse);
+  const add = (geo, mat, x, y, z, p = g, r = null) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    if (r) m.rotation.set(...r);
+    p.add(m);
+    return m;
+  };
 
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(1.45, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), matBody);
-  nose.rotation.x = Math.PI / 2;
-  nose.scale.set(1, 1.45, 1);
-  nose.position.set(0, 2.15, 6.9);
-  g.add(nose);
+  // 1. Sleek Lathe Fuselage (nose at +Z = +7.8, tail tip at -Z = -8.6)
+  const prof = [
+    [0.00,  7.85],
+    [0.36,  7.45],
+    [0.72,  6.85],
+    [0.98,  6.15],
+    [1.14,  5.20],
+    [1.16,  3.80],
+    [1.16, -3.60],
+    [1.00, -5.60],
+    [0.64, -7.20],
+    [0.24, -8.40],
+    [0.00, -8.70],
+  ].map(([r, z]) => new THREE.Vector2(r, z));
+  const fuseGeo = new THREE.LatheGeometry(prof, 32);
+  fuseGeo.rotateX(Math.PI / 2); // Lathe Y -> Z axis (+Z is nose)
+  add(fuseGeo, M.planeWhite, 0, 0, 0);
 
-  const win = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.48, 1.1), matGlass);
-  win.position.set(0, 2.75, 7.35);
-  win.rotation.x = 0.25;
-  g.add(win);
+  // Air Canada red cheatline along both sides
+  add(new THREE.CylinderGeometry(1.175, 1.175, 10.6, 28, 1, true, 1.38, 0.20), M.redStripe, 0, 0, 0.4, g, [Math.PI / 2, 0, 0]);
+  add(new THREE.CylinderGeometry(1.175, 1.175, 10.6, 28, 1, true, -1.58, 0.20), M.redStripe, 0, 0, 0.4, g, [Math.PI / 2, 0, 0]);
 
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.26, 13.4), matRed);
-  stripe.position.set(0, 2.18, 0.1);
-  g.add(stripe);
-
-  for (const s of [-1, 1]) {
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.24, 2.5), matBody);
-    wing.position.set(s * 4.5, 1.65, -0.3);
-    wing.rotation.y = s * -0.28;
-    wing.rotation.z = s * 0.06;
-    g.add(wing);
-
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.58, 2.4, 16), matBody);
-    pod.rotation.x = Math.PI / 2;
-    pod.position.set(s * 3.4, 1.0, 0.8);
-    g.add(pod);
-    const intake = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.25, 16), matDark);
-    intake.rotation.x = Math.PI / 2;
-    intake.position.set(s * 3.4, 1.0, 1.95);
-    g.add(intake);
+  // Glowing cabin windows along fuselage
+  for (let wz = -4.0; wz <= 4.4; wz += 0.68) {
+    add(new THREE.BoxGeometry(2.34, 0.14, 0.24), M.windowGlow, 0, 0.30, wz);
   }
 
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.4, 2.4), matRed);
-  tail.position.set(0, 4.4, -5.8);
-  tail.rotation.x = -0.32;
-  g.add(tail);
-
-  const hStab = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.18, 1.4), matBody);
-  hStab.position.set(0, 2.7, -6.2);
-  g.add(hStab);
-
-  for (const s of [-1, 1]) {
-    const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.35, 8), matDark);
-    strut.position.set(s * 1.45, 0.85, -0.4);
-    g.add(strut);
-    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.35, 14), matTire);
-    wheel.rotation.z = Math.PI / 2;
-    wheel.position.set(s * 1.45, 0.42, -0.4);
-    g.add(wheel);
+  // 2. Curved Boeing 767 Cockpit Windshield (4 angled glass panes wrapping the upper nose, NO protruding triangles!)
+  // 4-pane angled Boeing 767 cockpit windshield sitting flush on upper nose
+  for (const [wx, wy, wz, ry, rz] of [
+    [-0.24, 0.52, 6.32, -0.24,  0.08],
+    [ 0.24, 0.52, 6.32,  0.24, -0.08],
+    [-0.64, 0.46, 6.08, -0.68,  0.14],
+    [ 0.64, 0.46, 6.08,  0.68, -0.14],
+  ]) {
+    add(new THREE.BoxGeometry(0.42, 0.28, 0.10), M.darkGlass, wx, wy, wz, g, [-0.38, ry, rz]);
   }
+  add(new THREE.BoxGeometry(0.06, 0.30, 0.12), M.planeWhite, 0, 0.53, 6.35, g, [-0.38, 0, 0]);
+
+  // 3. Swept-back Wings (31-deg sweep + slight dihedral)
+  const makeWing = side => {
+    const s = new THREE.Shape();
+    s.moveTo(0, 1.65);
+    s.lineTo(side * 7.8, -1.95);
+    s.lineTo(side * 7.8, -2.75);
+    s.lineTo(0, -1.05);
+    s.closePath();
+    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
+    geo.rotateX(-Math.PI / 2);
+    const m = new THREE.Mesh(geo, M.planeWhite);
+    m.position.set(0, -0.22, 0.4);
+    m.rotation.z = side * 0.065; // 3.7 deg upward dihedral
+    g.add(m);
+
+  };
+  makeWing(1);
+  makeWing(-1);
+
+  // 4. Swept Vertical Tail Fin + Horizontal Stabilizers
+  const tailShape = new THREE.Shape();
+  tailShape.moveTo(0, 0);
+  tailShape.lineTo(2.4, 0);
+  tailShape.lineTo(0.85, 3.25);
+  tailShape.lineTo(-0.35, 3.25);
+  tailShape.closePath();
+  const tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
+  tailGeo.rotateY(Math.PI / 2);
+  add(tailGeo, M.redStripe, -0.08, 0.65, -5.85);
+
+  const hStab = side => {
+    const hs = new THREE.Shape();
+    hs.moveTo(0, 0.6);
+    hs.lineTo(side * 2.9, -0.8);
+    hs.lineTo(side * 2.9, -1.35);
+    hs.lineTo(0, -0.45);
+    hs.closePath();
+    const hGeo = new THREE.ExtrudeGeometry(hs, { depth: 0.12, bevelEnabled: false });
+    hGeo.rotateX(-Math.PI / 2);
+    add(hGeo, M.planeWhite, 0, 0.22, -7.2);
+  };
+  hStab(1);
+  hStab(-1);
+
+  // 5. Twin Turbofan Engines suspended on Pylons
+  for (const sx of [-3.3, 3.3]) {
+    add(new THREE.BoxGeometry(0.18, 0.62, 1.35), M.chrome, sx, -0.45, 0.85);
+    const nacProf = [
+      [0.44, 1.25], [0.58, 1.05], [0.60, 0.2], [0.56, -0.85], [0.40, -1.25],
+    ].map(([r, z]) => new THREE.Vector2(r, z));
+    const nacGeo = new THREE.LatheGeometry(nacProf, 24);
+    nacGeo.rotateX(Math.PI / 2);
+    add(nacGeo, M.planeWhite, sx, -0.82, 0.95);
+    add(new THREE.TorusGeometry(0.51, 0.06, 10, 24), M.chrome, sx, -0.82, 2.15);
+    add(new THREE.CylinderGeometry(0.44, 0.44, 0.14, 18), M.darkMetal, sx, -0.82, 2.02, g, [Math.PI / 2, 0, 0]);
+  }
+
+  // 6. Landing Gear
+  const rearGear = new THREE.Group();
+  for (const sx of [-1.45, 1.45]) {
+    add(new THREE.CylinderGeometry(0.09, 0.09, 1.4, 12), M.chrome, sx, -1.35, -0.6, rearGear);
+    add(new THREE.CylinderGeometry(0.38, 0.38, 0.32, 18), M.tire, sx, -1.98, -0.6, rearGear, [0, 0, Math.PI / 2]);
+    add(new THREE.CylinderGeometry(0.18, 0.18, 0.34, 14), M.chrome, sx, -1.98, -0.6, rearGear, [0, 0, Math.PI / 2]);
+  }
+  g.add(rearGear);
 
   const noseGear = new THREE.Group();
-  noseGear.position.set(0, 1.2, 5.4);
-  const nStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.15, 8), matDark);
-  nStrut.position.set(0, -0.4, 0);
-  noseGear.add(nStrut);
-  const nWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.28, 12), matTire);
-  nWheel.rotation.z = Math.PI / 2;
-  nWheel.position.set(0, -0.82, 0);
-  noseGear.add(nWheel);
+  noseGear.position.set(0, -0.95, 5.1);
+  add(new THREE.CylinderGeometry(0.08, 0.08, 1.18, 12), M.chrome, 0, -0.55, 0, noseGear);
+  add(new THREE.CylinderGeometry(0.30, 0.30, 0.26, 18), M.tire, 0, -1.05, 0, noseGear, [0, 0, Math.PI / 2]);
+  add(new THREE.CylinderGeometry(0.14, 0.14, 0.28, 14), M.chrome, 0, -1.05, 0, noseGear, [0, 0, Math.PI / 2]);
   g.add(noseGear);
 
-  return { group: g, noseGear };
-}
-
-function buildRaceCar(THREE, matPaint, matDark, matGlass, matTire) {
-  const c = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.62, 4.2), matPaint);
-  body.position.set(0, 0.56, 0);
-  c.add(body);
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.52, 1.85), matGlass);
-  cabin.position.set(0, 1.08, -0.2);
-  c.add(cabin);
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.16, 0.9), matDark);
-  hood.position.set(0, 0.92, 1.15);
-  c.add(hood);
-  for (const sx of [-0.95, 0.95]) {
-    for (const sz of [-1.3, 1.3]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.28, 14), matTire);
-      w.rotation.z = Math.PI / 2;
-      w.position.set(sx, 0.34, sz);
-      c.add(w);
-    }
-  }
-  return c;
+  return { group: g, rearGear, noseGear };
 }
 
 export function buildSet(THREE, scene, opts = {}) {
   const group = new THREE.Group();
-  group.name = 'set.gimli_glider';
+  group.name = 'set.gimli_glider_pbr';
   scene.add(group);
 
+  const lightDir = SUN_SKY;
   const SH = {
     uShadowMap: { value: null },
     uShadowMatrix: { value: new THREE.Matrix4() },
@@ -324,367 +405,289 @@ export function buildSet(THREE, scene, opts = {}) {
     uShadowTexel: { value: 1 / 2048 },
     uShadowSoft: { value: 1.4 },
     uShadowBias: { value: 0.0006 },
-    uSunDir: { value: new THREE.Vector3(...SUN_DIR) },
+    uSunDir: { value: new THREE.Vector3(...lightDir) },
   };
 
   const rig = createLightRig(THREE, PLACES, {});
   const kit = createKit(THREE, rig, { shadow: SH, group });
 
-  const metalTex = canvasTex(THREE, 512, metalRivetsC);
-  const asphaltTex = canvasTex(THREE, 512, asphaltC);
-  const concreteTex = canvasTex(THREE, 512, concreteC);
-  const panelTex = canvasTex(THREE, 512, panelC);
-  const kgLbTex = canvasTex(THREE, 512, kgLbSlipC, false);
+  const asphaltTex = canvasTex(THREE, 512, 512, asphaltWetC);
+  const alumTex = canvasTex(THREE, 512, 512, aircraftAlumC);
+  const cokTex = canvasTex(THREE, 512, 512, cockpitTrimC);
+  const cloudTex = canvasTex(THREE, 512, 512, cloudDeckC, true);
+  const dashTex = canvasTex(THREE, 1024, 256, cockpitDashC, true);
+  const slipTex = canvasTex(THREE, 1024, 512, fuelSlipC, true);
+  const bannerTex = canvasTex(THREE, 1024, 320, banner2008C, true);
 
-  // Sky dome covering all 4 zones
-  const sky = kit.sky(90, 0, 320, {
-    top: '#1b355c', hor: '#e69f6c', low: '#5b4744',
-    sun: SUN_DIR, sunColor: [1.0, 0.78, 0.46], cover: 0.48, cloudLit: '#ffe0ba', cloudDark: '#4f4e63', scale: 2.2,
+  const mkM = place => ({
+    asphalt:     kit.surface(place, '#646d7a', { map: asphaltTex, uv: 1, tile: [10, 10], bump: 0.075, gloss: 58, spec: 0.85, wet: 0.85, grime: 0.35 }),
+    grass:       kit.surface(place, '#465738', { gloss: 12, spec: 0.10, grime: 0.35 }),
+    lineWhite:   kit.surface(place, '#ecf0f6', { gloss: 28, spec: 0.25, wet: 0.5 }),
+    lineYellow:  kit.surface(place, '#f0b83a', { gloss: 34, spec: 0.35, wet: 0.5 }),
+    planeWhite:  kit.surface(place, '#f2f5fa', { map: alumTex, uv: 3, tile: [2.2, 2.2], bump: 0.055, gloss: 88, spec: 1.45, wet: 0.35, grime: 0.20 }),
+    chrome:      kit.surface(place, '#b8c4d4', { map: alumTex, uv: 3, tile: [1.5, 1.5], bump: 0.03, gloss: 96, spec: 1.75, wet: 0.45 }),
+    redStripe:   kit.surface(place, '#c62828', { map: alumTex, uv: 3, tile: [2, 2], bump: 0.02, gloss: 76, spec: 1.05 }),
+    darkMetal:   kit.surface(place, '#242934', { map: cokTex, uv: 3, tile: [1.5, 1.5], bump: 0.04, gloss: 78, spec: 1.25 }),
+    tire:        kit.surface(place, '#16181c', { gloss: 14, spec: 0.16 }),
+    darkGlass:   kit.surface(place, '#10223a', { gloss: 98, spec: 1.65, wet: 0.4 }),
+    windowGlow:  kit.surface(place, '#ffd998', { gloss: 90, spec: 1.0, emit: 0.90 }),
+    truckYellow: kit.surface(place, '#e8a824', { map: alumTex, uv: 3, tile: [2, 2], bump: 0.04, gloss: 64, spec: 0.90 }),
+    coneOrange:  kit.surface(place, '#f25c18', { gloss: 48, spec: 0.55 }),
+    carBlue:     kit.surface(place, '#245eb2', { gloss: 88, spec: 1.45 }),
+    carRed:      kit.surface(place, '#c92e28', { gloss: 88, spec: 1.45 }),
+    cockpitWall: kit.surface(place, '#2c3444', { map: cokTex, uv: 3, tile: [2, 2], bump: 0.04, gloss: 48, spec: 0.65 }),
+    seatCloth:   kit.surface(place, '#1a202c', { gloss: 18, spec: 0.18 }),
+    dashBoard:   new THREE.MeshBasicMaterial({ map: dashTex }),
+    screenOff:   kit.surface(place, '#0b0e14', { gloss: 90, spec: 1.2, emit: 0.0 }),
+    alarmOn:     kit.surface(place, '#ff1e1e', { gloss: 95, spec: 1.2, emit: 1.0 }),
+    sparkOrange: kit.surface(place, '#ff5e14', { gloss: 98, spec: 1.4, emit: 1.0 }),
+    sparkCore:   kit.surface(place, '#ffb028', { gloss: 98, spec: 1.4, emit: 1.0 }),
+    cloudDeck:   new THREE.MeshBasicMaterial({ map: cloudTex }),
+    slipBoard:   new THREE.MeshBasicMaterial({ map: slipTex }),
+    bannerBoard: new THREE.MeshBasicMaterial({ map: bannerTex }),
+  });
+
+  const MSky = mkM('sky');
+  const MMon = mkM('montreal');
+  const MCok = mkM('cockpit');
+  const MGim = mkM('gimli');
+
+  const add = (geo, mat, x, y, z, parent = group, rot = null) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    if (rot) m.rotation.set(...rot);
+    parent.add(m);
+    return m;
+  };
+  const box = (w, h, d, mat, x, y0, z, parent = group, rot = null) =>
+    add(new THREE.BoxGeometry(w, h, d), mat, x, y0 + h / 2, z, parent, rot);
+
+  const sky = kit.sky(0, 0, 1200, {
+    top: '#1a2d4e',
+    hor: '#b8cbe0',
+    low: '#4d6078',
+    sun: SUN_SKY,
+    sunColor: [1.0, 0.84, 0.60],
+    cover: 0.64,
+    cloudLit: '#ffffff',
+    cloudDark: '#647694',
+    scale: 2.8,
   });
 
   // =========================================================================
-  // ZONE 1: BOEING 767 COCKPIT [0, 0] — Clean Unobstructed Windshield (No Center Pillar!)
+  // 1. SKY ZONE [0, 0, 0]: 12km altitude (NO spheres! real cloud deck plane)
   // =========================================================================
-  const ckMatDark = kit.surface('cockpit', '#232830', { map: panelTex, uv: 0, tile: [1, 1], bump: 0.05, gloss: 24, spec: 0.4 });
-  const ckMatShell = kit.surface('cockpit', '#3c4552', { map: metalTex, uv: 2, tile: [2.2, 2.2], bump: 0.04, gloss: 32, spec: 0.45 });
-  const ckMatSeat = kit.surface('cockpit', '#342c28', { bump: 0.03, gloss: 18, spec: 0.25 });
-  const ckMatFloor = kit.surface('cockpit', '#22262c', { map: metalTex, uv: 1, tile: [2, 2], bump: 0.03, gloss: 16, spec: 0.25 });
-  const crtMat = kit.surface('cockpit', '#22d888', { emit: 0.85, gloss: 82, spec: 0.9 });
-  const alarmMat = kit.surface('cockpit', '#ff2a18', { emit: 0.95, gloss: 75, spec: 0.8 });
+  const skyZone = new THREE.Group();
+  group.add(skyZone);
+  add(new THREE.PlaneGeometry(520, 520), MSky.cloudDeck, 0, -28, 0, skyZone, [-Math.PI / 2, 0, 0]);
+  const planeSky = makeBoeing767(THREE, MSky);
+  skyZone.add(planeSky.group);
 
-  const ckGroup = new THREE.Group();
-  group.add(ckGroup);
-
-  const ckFloor = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.3, 6.2), ckMatFloor);
-  ckFloor.position.set(0, -0.15, 0.4);
-  ckGroup.add(ckFloor);
-
-  for (const sx of [-0.66, 0.66]) {
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.56, 0.68), ckMatSeat);
-    base.position.set(sx, 0.28, 0.25);
-    ckGroup.add(base);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.66, 1.05, 0.16), ckMatSeat);
-    back.position.set(sx, 0.95, 0.55);
-    back.rotation.x = 0.08;
-    ckGroup.add(back);
-  }
-
-  // Lowered dash/glareshield so both pilots' upper bodies & faces are cleanly visible
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.90, 0.72), ckMatDark);
-  dash.position.set(0, 0.78, -0.92);
-  ckGroup.add(dash);
-
-  const glare = new THREE.Mesh(new THREE.BoxGeometry(3.7, 0.11, 0.88), ckMatShell);
-  glare.position.set(0, 1.25, -0.88);
-  ckGroup.add(glare);
-
-  const ped = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.78, 1.15), ckMatDark);
-  ped.position.set(0, 0.40, -0.32);
-  ckGroup.add(ped);
-  for (const lx of [-0.08, 0.08]) {
-    const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), ckMatShell);
-    lever.position.set(lx, 0.92, -0.35);
-    lever.rotation.x = -0.35;
-    ckGroup.add(lever);
-  }
-
-  const crtScreens = [];
-  for (const sx of [-1.05, -0.62, 0.62, 1.05]) {
-    const scr = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.04), crtMat);
-    scr.position.set(sx, 1.02, -0.55);
-    ckGroup.add(scr);
-    crtScreens.push(scr);
-  }
-
-  const alarmBar = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.11, 0.05), alarmMat);
-  alarmBar.position.set(0, 1.26, -0.45);
-  ckGroup.add(alarmBar);
-
-  const yokes = [];
-  for (const sx of [-0.66, 0.66]) {
-    const col = new THREE.Group();
-    col.position.set(sx, 0.52, -0.42);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.62, 8), ckMatShell);
-    stem.position.set(0, 0.26, 0);
-    col.add(stem);
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.06, 0.06), ckMatDark);
-    bar.position.set(0, 0.56, 0.04);
-    col.add(bar);
-    ckGroup.add(col);
-    yokes.push(col);
-  }
-
-  const overhead = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.22, 1.3), ckMatShell);
-  overhead.position.set(0, 2.95, -0.45);
-  overhead.rotation.x = 0.22;
-  ckGroup.add(overhead);
-
-  // Only outer side posts (NO center pillar at x=0!)
-  for (const sx of [-1.85, 1.85]) {
-    const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.45, 0.16), ckMatShell);
-    post.position.set(sx, 2.22, -1.05);
-    post.rotation.x = 0.30;
-    ckGroup.add(post);
-  }
-  for (const sx of [-2.5, 2.5]) {
-    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 2.9, 5.2), ckMatShell);
-    wall.position.set(sx, 1.45, 0.4);
-    ckGroup.add(wall);
-  }
+  const skySlip = new THREE.Group();
+  skySlip.position.set(2.2, 3.8, 3.0);
+  box(3.4, 1.8, 0.08, MSky.chrome, 0, -0.9, -0.05, skySlip);
+  add(new THREE.PlaneGeometry(3.2, 1.6), MSky.slipBoard, 0, 0, 0.01, skySlip);
+  skyZone.add(skySlip);
 
   // =========================================================================
-  // ZONE 2: MONTREAL TARMAC [60, 0] + READABLE KG != LB FUEL SLIP BOARD
+  // 2. MONTREAL ZONE [400, 0, 0]: Bright wet concrete + crisp 767 behind sign
   // =========================================================================
-  const tmConcrete = kit.surface('tarmac', '#9aa2aa', { map: concreteTex, uv: 1, tile: [4.5, 4.5], bump: 0.06, gloss: 22, spec: 0.35, grime: 0.4 });
-  const tmYellow = kit.surface('tarmac', '#e8b624', { bump: 0.02, gloss: 30, spec: 0.4 });
-  const tmPlaneMetal = kit.surface('tarmac', '#dce2e8', { map: metalTex, uv: 0, tile: [2.5, 2.5], bump: 0.05, gloss: 68, spec: 0.85 });
-  const tmRed = kit.surface('tarmac', '#c82424', { bump: 0.02, gloss: 55, spec: 0.7 });
-  const tmDark = kit.surface('tarmac', '#22262c', { bump: 0.03, gloss: 28, spec: 0.4 });
-  const tmGlass = kit.surface('tarmac', '#1a2838', { gloss: 85, spec: 0.95 });
-  const tmTire = kit.surface('tarmac', '#181a1e', { bump: 0.04, gloss: 12, spec: 0.2 });
-  const tmTruckPaint = kit.surface('tarmac', '#e6901c', { bump: 0.03, gloss: 48, spec: 0.65 });
-  const tmSlipMat = kit.surface('tarmac', '#ffffff', { map: kgLbTex, uv: 0, tile: [1, 1], bump: 0.01, gloss: 18, spec: 0.2, emit: 0.15 });
-
-  const tmFloor = new THREE.Mesh(new THREE.BoxGeometry(38, 0.6, 38), tmConcrete);
-  tmFloor.position.set(60, -0.3, 0);
-  group.add(tmFloor);
-
-  const tmStripe = new THREE.Mesh(new THREE.BoxGeometry(30, 0.02, 0.28), tmYellow);
-  tmStripe.position.set(60, 0.01, 2.6);
-  group.add(tmStripe);
-
-  const parkedPlane = buildPlaneModel(THREE, tmPlaneMetal, tmDark, tmRed, tmGlass, tmTire);
-  parkedPlane.group.position.set(54.2, 0, -11.8);
-  parkedPlane.group.rotation.y = 0.42;
-  group.add(parkedPlane.group);
-
-  const truck = new THREE.Group();
-  truck.position.set(63.4, 0, -2.5);
-  truck.rotation.y = -0.35;
-  const tTank = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 3.8, 16), tmPlaneMetal);
-  tTank.rotation.x = Math.PI / 2;
-  tTank.position.set(0, 1.45, -0.4);
-  truck.add(tTank);
-  const tCab = new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.55, 1.45), tmTruckPaint);
-  tCab.position.set(0, 1.15, 2.25);
-  truck.add(tCab);
-  for (const sx of [-0.9, 0.9]) {
-    for (const sz of [-1.4, 0.4, 2.2]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.28, 12), tmTire);
-      w.rotation.z = Math.PI / 2;
-      w.position.set(sx, 0.38, sz);
-      truck.add(w);
-    }
+  const monZone = new THREE.Group();
+  monZone.position.set(400, 0, 0);
+  group.add(monZone);
+  box(90, 0.4, 90, MMon.asphalt, 0, -0.4, 0, monZone);
+  for (let z = -30; z <= 25; z += 7) box(0.28, 0.02, 3.8, MMon.lineYellow, -2.5, 0, z, monZone);
+  add(new THREE.CylinderGeometry(0.10, 0.15, 5.6, 12), MMon.chrome, -3.2, 2.8, 2.5, monZone);
+  box(0.85, 0.25, 0.35, MMon.windowGlow, -3.2, 5.5, 2.5, monZone);
+  const planeMon = makeBoeing767(THREE, MMon);
+  planeMon.group.position.set(-4.2, 2.1, -16);
+  planeMon.group.rotation.y = 0.52;
+  monZone.add(planeMon.group);
+  box(2.8, 1.8, 6.2, MMon.truckYellow, -4.6, 0.35, -2.5, monZone);
+  box(2.5, 1.6, 2.0, MMon.truckYellow, -4.6, 0.35, 1.6, monZone);
+  box(2.1, 0.65, 0.12, MMon.darkGlass, -4.6, 1.15, 2.62, monZone);
+  for (const wz of [-4.2, -1.2, 1.6]) {
+    add(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 16), MMon.tire, -3.25, 0.42, wz, monZone, [0, 0, Math.PI / 2]);
   }
-  group.add(truck);
-
-  const hose = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 3.4, 8), tmDark);
-  hose.position.set(61.0, 0.85, -4.5);
-  hose.rotation.z = 1.25;
-  hose.rotation.y = 0.5;
-  group.add(hose);
-
-  // Oversized Fueling Slip Board on Tarmac showing KG != LB & 45% Gauge
-  const tarmacBoard = new THREE.Group();
-  tarmacBoard.position.set(59.15, 1.65, 1.1);
-  tarmacBoard.rotation.y = 0.25;
-  const tbPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 8), tmDark);
-  tbPost.position.set(0, -0.75, -0.04);
-  tarmacBoard.add(tbPost);
-  const tbPanel = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.05, 0.06), tmSlipMat);
-  tarmacBoard.add(tbPanel);
-  group.add(tarmacBoard);
+  box(0.14, 2.8, 0.14, MMon.chrome, -0.9, 0, 1.08, monZone);
+  box(2.74, 1.44, 0.08, MMon.chrome, -0.9, 2.43, 1.2, monZone);
+  add(new THREE.PlaneGeometry(2.6, 1.3), MMon.slipBoard, -0.9, 3.15, 1.26, monZone);
 
   // =========================================================================
-  // ZONE 3: GIMLI ABANDONED RUNWAY / DRAG STRIP [120, 0]
+  // 3. COCKPIT ZONE [0, 0, 400]: Real Boeing 767 Flight Deck (Panoramic Sky + Dials + Yokes)
   // =========================================================================
-  const gmAsphalt = kit.surface('gimli', '#3a3d42', { map: asphaltTex, uv: 1, tile: [5.0, 5.0], bump: 0.08, gloss: 26, spec: 0.45, grime: 0.5 });
-  const gmWhite = kit.surface('gimli', '#e8ecf0', { bump: 0.02, gloss: 22, spec: 0.3 });
-  const gmOrange = kit.surface('gimli', '#f05a1a', { bump: 0.02, gloss: 40, spec: 0.5 });
-  const gmMetal = kit.surface('gimli', '#dce2e8', { map: metalTex, uv: 0, tile: [2.5, 2.5], bump: 0.05, gloss: 72, spec: 0.9 });
-  const gmRed = kit.surface('gimli', '#c82424', { bump: 0.02, gloss: 55, spec: 0.7 });
-  const gmDark = kit.surface('gimli', '#20242a', { bump: 0.03, gloss: 28, spec: 0.4 });
-  const gmGlass = kit.surface('gimli', '#182434', { gloss: 85, spec: 0.95 });
-  const gmTire = kit.surface('gimli', '#16181c', { bump: 0.04, gloss: 14, spec: 0.22 });
-  const gmCarBlue = kit.surface('gimli', '#1e78d6', { bump: 0.02, gloss: 72, spec: 0.85 });
-  const gmCarYellow = kit.surface('gimli', '#f2b818', { bump: 0.02, gloss: 72, spec: 0.85 });
-  const gmSparkMat = kit.surface('gimli', '#ffaa22', { emit: 1.0, gloss: 90, spec: 1.0 });
-
-  const gmFloor = new THREE.Mesh(new THREE.BoxGeometry(56, 0.6, 84), gmAsphalt);
-  gmFloor.position.set(120, -0.3, -8);
-  group.add(gmFloor);
-
-  for (let z = -34; z <= 14; z += 4.2) {
-    const dashLine = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.02, 2.1), gmWhite);
-    dashLine.position.set(120, 0.01, z);
-    group.add(dashLine);
+  const cokZone = new THREE.Group();
+  cokZone.position.set(0, 0, 400);
+  group.add(cokZone);
+  box(6.0, 0.2, 6.0, MCok.cockpitWall, 0, -0.2, 0, cokZone);
+  // Open panoramic rear/side windshield frame looking directly out at real sky & clouds!
+  box(5.6, 1.25, 0.25, MCok.cockpitWall, 0, 0, -1.5, cokZone); // low sill behind seats
+  box(5.6, 0.45, 0.40, MCok.cockpitWall, 0, 2.65, -1.35, cokZone); // overhead panel housing
+  // Overhead cockpit switch lights
+  for (let ox = -1.2; ox <= 1.2; ox += 0.4) {
+    box(0.16, 0.06, 0.18, MCok.windowGlow, ox, 2.62, -1.15, cokZone);
   }
-
-  const startLine = new THREE.Mesh(new THREE.BoxGeometry(12, 0.025, 0.45), gmWhite);
-  startLine.position.set(120, 0.015, 0.2);
-  group.add(startLine);
-
-  for (let i = 0; i < 6; i++) {
-    for (const sx of [114.2, 125.8]) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.75, 2.2), i % 2 === 0 ? gmOrange : gmWhite);
-      bar.position.set(sx, 0.375, -14 + i * 4.5);
-      group.add(bar);
-    }
+  // Angled windshield mullions (center + side pillars, sky completely visible through!)
+  box(0.12, 1.65, 0.16, MCok.cockpitWall, 0, 1.25, -1.45, cokZone);
+  box(0.18, 1.65, 0.22, MCok.cockpitWall, -2.1, 1.25, -1.35, cokZone, [0, 0, -0.18]);
+  box(0.18, 1.65, 0.22, MCok.cockpitWall,  2.1, 1.25, -1.35, cokZone, [0, 0,  0.18]);
+  // Pilot seats with headrests
+  for (const sx of [-0.58, 0.58]) {
+    box(0.80, 0.42, 0.80, MCok.seatCloth, sx, 0.35, -0.2, cokZone);
+    box(0.74, 1.25, 0.18, MCok.seatCloth, sx, 0.76, -0.58, cokZone);
+    box(0.42, 0.32, 0.16, MCok.darkMetal, sx, 1.92, -0.58, cokZone);
   }
+  // Real Boeing Control Yokes (columns + U-shaped horns)
+  for (const sx of [-0.58, 0.58]) {
+    add(new THREE.CylinderGeometry(0.045, 0.055, 0.95, 10), MCok.chrome, sx, 0.72, 0.50, cokZone);
+    box(0.46, 0.08, 0.07, MCok.darkMetal, sx, 1.15, 0.50, cokZone);
+    box(0.07, 0.20, 0.07, MCok.darkMetal, sx - 0.20, 1.19, 0.50, cokZone);
+    box(0.07, 0.20, 0.07, MCok.darkMetal, sx + 0.20, 1.19, 0.50, cokZone);
+  }
+  // Glareshield & Main Instrument Panel (full width 1024x256 dials + EICAS)
+  box(4.2, 0.85, 0.78, MCok.cockpitWall, 0, 0, 1.05, cokZone);
+  box(4.3, 0.10, 0.92, MCok.darkMetal, 0, 0.85, 1.02, cokZone);
+  const dashOn  = add(new THREE.PlaneGeometry(3.2, 0.78), MCok.dashBoard, 0, 0.82, 0.65, cokZone, [-0.32, 0, 0]);
+  const dashOff = add(new THREE.PlaneGeometry(3.2, 0.78), MCok.screenOff, 0, 0.815, 0.645, cokZone, [-0.32, 0, 0]);
+  // Master Caution / Warning red lamps on glareshield
+  const almLeft  = box(0.28, 0.14, 0.12, MCok.alarmOn, -0.75, 0.96, 0.95, cokZone);
+  const almRight = box(0.28, 0.14, 0.12, MCok.alarmOn,  0.75, 0.96, 0.95, cokZone);
 
-  const car1 = buildRaceCar(THREE, gmCarBlue, gmDark, gmGlass, gmTire);
-  car1.position.set(115.0, 0, -4.5);
-  car1.rotation.y = 0.08;
-  group.add(car1);
+  // =========================================================================
+  // 4. GIMLI RUNWAY ZONE [-400, 0, 0]: Bright runway + crisp 767 + orange sparks
+  // =========================================================================
+  const gimZone = new THREE.Group();
+  gimZone.position.set(-400, 0, 0);
+  group.add(gimZone);
+  box(160, 0.4, 220, MGim.grass, 0, -0.45, 0, gimZone);
+  box(18, 0.4, 200, MGim.asphalt, 0, -0.38, 0, gimZone);
+  for (let z = -80; z <= 80; z += 9) box(0.32, 0.02, 4.5, MGim.lineWhite, 0, 0.02, z, gimZone);
+  for (const cz of [-10, -2, 6, 14]) {
+    add(new THREE.ConeGeometry(0.25, 0.68, 12), MGim.coneOrange, 6.2, 0.34, cz, gimZone);
+    add(new THREE.ConeGeometry(0.25, 0.68, 12), MGim.coneOrange, -6.2, 0.34, cz, gimZone);
+    add(new THREE.SphereGeometry(0.14, 10, 8), MGim.windowGlow, 8.8, 0.18, cz, gimZone);
+    add(new THREE.SphereGeometry(0.14, 10, 8), MGim.windowGlow, -8.8, 0.18, cz, gimZone);
+  }
+  box(2.0, 0.85, 4.2, MGim.carBlue, 7.6, 0.25, -4, gimZone, [0, -0.15, 0]);
+  box(1.5, 0.62, 1.9, MGim.darkGlass, 7.6, 1.05, -4, gimZone, [0, -0.15, 0]);
+  box(2.0, 0.85, 4.2, MGim.carRed, -7.8, 0.25, 6, gimZone, [0, 0.18, 0]);
+  box(1.5, 0.62, 1.9, MGim.darkGlass, -7.8, 1.05, 6, gimZone, [0, 0.18, 0]);
 
-  const car2 = buildRaceCar(THREE, gmCarYellow, gmDark, gmGlass, gmTire);
-  car2.position.set(125.2, 0, -4.5);
-  car2.rotation.y = -0.12;
-  group.add(car2);
+  const planeGim = makeBoeing767(THREE, MGim);
+  gimZone.add(planeGim.group);
 
-  const glider = buildPlaneModel(THREE, gmMetal, gmDark, gmRed, gmGlass, gmTire);
-  group.add(glider.group);
-
+  // Sharp fiery-orange spark streaks + glowing scrape line
+  const sparkGroup = new THREE.Group();
   const sparks = [];
-  const sparkRng = rng(909);
-  for (let i = 0; i < 32; i++) {
-    const sm = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.07, 0.36), gmSparkMat);
-    sm.visible = false;
-    group.add(sm);
-    sparks.push({
-      mesh: sm,
-      vx: (sparkRng() - 0.5) * 5.2,
-      vy: 0.9 + sparkRng() * 3.6,
-      vz: -2.0 - sparkRng() * 5.5,
-      phase: sparkRng(),
-    });
+  for (let i = 0; i < 48; i++) {
+    const mat = (i % 3 === 0) ? MGim.sparkCore : MGim.sparkOrange;
+    const sp = add(new THREE.BoxGeometry(0.035, 0.035, 0.75 + (i % 3) * 0.35), mat, 0, 0.15, 0, sparkGroup);
+    sparks.push({ m: sp, seed: i * 1.37 });
   }
+  box(0.22, 0.03, 9.0, MGim.sparkOrange, 0, 0.02, -4.5, sparkGroup);
+  gimZone.add(sparkGroup);
 
-  // =========================================================================
-  // ZONE 4: HIGH-ALTITUDE FLIGHT & ICONIC KG != LB ENDING [180, 0]
-  // =========================================================================
-  const flMetal = kit.surface('flight', '#e2e8ee', { map: metalTex, uv: 0, tile: [2.5, 2.5], bump: 0.05, gloss: 75, spec: 0.9 });
-  const flRed = kit.surface('flight', '#cc2424', { bump: 0.02, gloss: 55, spec: 0.7 });
-  const flDark = kit.surface('flight', '#20242a', { bump: 0.03, gloss: 28, spec: 0.4 });
-  const flGlass = kit.surface('flight', '#182434', { gloss: 85, spec: 0.95 });
-  const flTire = kit.surface('flight', '#16181c', { bump: 0.04, gloss: 14, spec: 0.22 });
-  const flSlipMat = kit.surface('flight', '#ffffff', { map: kgLbTex, uv: 0, tile: [1, 1], bump: 0.01, gloss: 20, spec: 0.25, emit: 0.22 });
+  const banner = new THREE.Group();
+  banner.position.set(0, 3.6, -2.5);
+  box(4.8, 1.6, 0.08, MGim.chrome, 0, -0.8, -0.05, banner);
+  add(new THREE.PlaneGeometry(4.6, 1.45), MGim.bannerBoard, 0, 0, 0.01, banner);
+  gimZone.add(banner);
 
-  const skyPlane = buildPlaneModel(THREE, flMetal, flDark, flRed, flGlass, flTire);
-  skyPlane.noseGear.visible = false;
-  group.add(skyPlane.group);
-
-  const endingSlip = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 0.08), flSlipMat);
-  endingSlip.position.set(180.0, 11.4, 2.2);
-  endingSlip.rotation.y = 0.0;
-  group.add(endingSlip);
-
-  // =========================================================================
-  // PURE-IN-t ANIMATION UPDATE
-  // =========================================================================
   function update(t) {
     rig.update(t);
     kit.update(t);
     sky.u.uT.value = t * 1.1;
 
-    // 1. Cockpit 4 Distinct Lighting Looks:
-    // Look A (0..13.4): Cool twilight blue + green CRT
-    // Look B (13.4..21.0): Red pulsing alarm; (21.0..24.6): Power OFF pitch dark
-    // Look C (24.6..29.7): Warm amber side key light
-    // Look D (34.2..40.5): Steep golden sunset + yoke shake
-    const alarmActive = (t >= 13.4 && t < 21.0);
-    const pulse = alarmActive ? (0.5 + 0.5 * Math.sin(t * 16.0)) : 0.0;
-    const alarmLight = rig.light ? rig.light('cockpit', 'alarm') : null;
-    if (alarmLight) alarmLight.power = pulse * 4.4;
-    alarmBar.visible = alarmActive && pulse > 0.35;
-
-    const powerOn = (t < 21.0) || (t >= 24.6);
-    for (const scr of crtScreens) scr.visible = powerOn && t < 21.0;
-
-    const dashLight = rig.light ? rig.light('cockpit', 'dash') : null;
-    if (dashLight) dashLight.power = (t < 21.0) ? 2.0 : 0.0;
-
-    const warmSide = rig.light ? rig.light('cockpit', 'warmSide') : null;
-    if (warmSide) {
-      warmSide.power = (t >= 24.6 && t < 29.7) ? 2.4 : (t >= 34.2 && t < 40.5 ? 2.8 : 0.0);
-    }
-
-    const shakeAmt = (t >= 13.4 && t < 40.5) ? Math.sin(t * 22) * 0.04 : 0;
-    for (const yk of yokes) {
-      yk.rotation.z = shakeAmt + (t >= 37.4 && t < 40.5 ? -0.38 : 0);
-    }
-
-    // 2. Gimli Glider Approach, Sideslip, Touchdown & Nose Scrape
-    const g = glider.group;
-    if (t < 29.5) {
-      g.visible = false;
+    if (t < 11.0) {
+      planeSky.group.position.set(0, 0, -1.5 + t * 0.25);
+      planeSky.group.rotation.set(0.05, 0, -0.04);
+      planeSky.rearGear.visible = false;
+      planeSky.noseGear.visible = false;
+      skySlip.visible = false;
+    } else if (t < 14.0) {
+      const u = Math.max(0, (t - 11.0) / 2.5);
+      planeSky.group.position.set(0, -1.5 + u * 4.5, -4 + u * 6);
+      planeSky.group.rotation.set(-0.24, 0, 0);
+      planeSky.rearGear.visible = true;
+      planeSky.noseGear.visible = true;
+      skySlip.visible = false;
+    } else if (t < 37.6) {
+      planeSky.group.position.set(0, 1.5, 0);
+      planeSky.group.rotation.set(0.08, 0, 0);
+      planeSky.rearGear.visible = true;
+      planeSky.noseGear.visible = true;
+      planeSky.noseGear.rotation.x = -0.75;
+      skySlip.visible = false;
+    } else if (t < 41.2) {
+      const u = (t - 37.6) / 3.4;
+      planeSky.group.position.set(0, 2.5 - u * 4.2, -2 + u * 4);
+      planeSky.group.rotation.set(0.16, -0.26, 0.42);
+      planeSky.rearGear.visible = true;
+      planeSky.noseGear.visible = true;
+      planeSky.noseGear.rotation.x = -0.75;
+      skySlip.visible = false;
     } else {
-      g.visible = true;
-      if (t < 37.4) {
-        const u = clamp01((t - 29.5) / (37.4 - 29.5));
-        g.position.set(120, 14.5 - u * 5.5, -48 + u * 16);
-        g.rotation.set(0.08, 0, 0);
-        glider.noseGear.visible = true;
-      } else if (t < 42.0) {
-        const u = clamp01((t - 37.4) / (42.0 - 37.4));
-        const slip = Math.sin(u * Math.PI);
-        g.position.set(120 + slip * 1.2, 9.0 * (1 - u), -32 + u * 19);
-        g.rotation.set(0.06 * (1 - u), 0.34 * slip, -0.40 * slip);
-        glider.noseGear.visible = true;
-      } else if (t < 43.2) {
-        const u = clamp01((t - 42.0) / (43.2 - 42.0));
-        g.position.set(120, 0, -13 + u * 3.5);
-        g.rotation.set(-0.08 * (1 - u), 0, 0);
-        glider.noseGear.visible = true;
-      } else if (t < 47.2) {
-        const u = smooth(43.2, 47.2, t);
-        g.position.set(120, -0.35, -9.5 + u * 4.5);
-        g.rotation.set(0.14, 0, Math.sin(t * 28) * 0.015);
-        glider.noseGear.visible = false;
-      } else {
-        g.position.set(120, -0.35, -5.0);
-        g.rotation.set(0.14, 0, 0);
-        glider.noseGear.visible = false;
-      }
+      planeSky.group.position.set(-0.6, 0.4, 0);
+      planeSky.group.rotation.set(-0.04, 0.15, -0.05);
+      planeSky.rearGear.visible = false;
+      planeSky.noseGear.visible = false;
+      skySlip.visible = (t >= 54.4);
     }
 
-    // 3. Sparks under scraping nose (t = 43.2 .. 47.2)
-    const sparksOn = (t >= 43.2 && t < 47.2);
-    const spLight = rig.light ? rig.light('gimli', 'sparks') : null;
-    if (spLight) {
-      spLight.power = sparksOn ? (3.4 + 1.4 * Math.sin(t * 36)) : 0.0;
-      spLight.pos = [120, 0.5, g.position.z + 6.5];
-    }
-    for (let i = 0; i < sparks.length; i++) {
-      const s = sparks[i];
-      if (!sparksOn) {
-        s.mesh.visible = false;
-      } else {
-        s.mesh.visible = true;
-        const life = ((t - 43.2) * 2.5 + s.phase) % 1.0;
-        const ox = s.vx * life;
-        const oy = Math.max(0.04, s.vy * life - 4.2 * life * life);
-        const oz = g.position.z + 6.5 + s.vz * life;
-        s.mesh.position.set(120 + ox, oy, oz);
-        s.mesh.rotation.set(life * 4, s.vx * 0.3, 0);
-        const sc = 1.0 - life * 0.55;
-        s.mesh.scale.set(sc, sc, sc);
-      }
-    }
+    const blackout = (t >= 21.05);
+    dashOn.visible = !blackout;
+    dashOff.visible = blackout;
+    const blink = (Math.sin(t * 14) > 0);
+    const almL = (t >= 13.4 && t < 21.1) && blink;
+    const almR = (t >= 17.8 && t < 21.1) && blink;
+    almLeft.visible = almL;
+    almRight.visible = almR;
+    if (rig.lights && rig.lights.alarm) rig.lights.alarm.power = (almL || almR) ? 6.2 : 0.0;
+    if (rig.lights && rig.lights.dash)  rig.lights.dash.power  = blackout ? 0.0 : 2.2;
 
-    // 4. High-Altitude Flight Plane & Iconic Ending Slip (Zone 4 [180, 0])
-    if (t < 10) {
-      // Shot 2: Gliding silently at 12km
-      const u = clamp01((t - 2.5) / 3.4);
-      skyPlane.group.position.set(180, 10.5, -8 + u * 6);
-      skyPlane.group.rotation.set(0.02, -0.45, 0.05);
-      endingSlip.visible = false;
+    if (t < 34.5) {
+      planeGim.group.position.set(0, 14, -55);
+      planeGim.group.rotation.set(0.08, 0, 0);
+      planeGim.noseGear.rotation.x = -0.7;
+      sparkGroup.visible = false;
+      banner.visible = false;
+    } else if (t < 47.0) {
+      const u = Math.max(0, Math.min(1, (t - 40.5) / 6.3));
+      const zPos = -24 + u * 28;
+      const touch = Math.max(0, Math.min(1, (t - 42.2) / 1.2));
+      const yPos = 4.2 * (1 - touch) + 1.42 * touch;
+      planeGim.group.position.set(0, yPos, zPos);
+      planeGim.group.rotation.set(touch * 0.14, 0, 0);
+      planeGim.noseGear.rotation.x = -1.45 * touch;
+
+      const sparking = (t >= 42.4 && t <= 46.9);
+      sparkGroup.visible = sparking;
+      sparkGroup.position.set(0, 0.06, zPos + 6.4);
+      if (sparking) {
+        sparks.forEach((s, idx) => {
+          const ph = (t * 9 + s.seed) % 1;
+          const side = (idx % 2 === 0 ? 1 : -1);
+          s.m.position.set(
+            side * (0.25 + ph * 2.6) + Math.sin(idx * 3.1 + t * 20) * 0.35,
+            ph * (0.85 + (idx % 4) * 0.3),
+            -ph * 5.8
+          );
+          s.m.rotation.set(-0.25 + ph * 0.4, side * 0.35, 0);
+        });
+      }
+      if (rig.lights && rig.lights.sparks) {
+        rig.lights.sparks.power = sparking ? 7.5 : 0.0;
+        rig.lights.sparks.pos[0] = -400;
+        rig.lights.sparks.pos[2] = zPos + 6.4;
+      }
+      banner.visible = false;
     } else {
-      // Shot 20b & 21: Flying proudly again + KG != LB slip in foreground
-      const u = clamp01((t - 52.2) / 7.7);
-      skyPlane.group.position.set(180.6 - u * 0.8, 13.2 + u * 0.8, -12 + u * 2);
-      skyPlane.group.rotation.set(-0.08, -0.55, -0.06);
-      endingSlip.visible = (t >= 54.5);
+      planeGim.group.position.set(0, 1.42, -5.0);
+      planeGim.group.rotation.set(0.14, 0, 0);
+      planeGim.noseGear.rotation.x = -1.45;
+      sparkGroup.visible = false;
+      banner.visible = (t >= 47.0 && t <= 54.6);
+      if (rig.lights && rig.lights.sparks) rig.lights.sparks.power = 0.0;
     }
   }
   update(0);
@@ -695,21 +698,13 @@ export function buildSet(THREE, scene, opts = {}) {
   }
 
   return {
-    name: 'gimli_glider',
+    name: 'gimli_glider_pbr',
     group,
-    lightDir: SUN_DIR,
-    skyColor: '#d6a47a',
-    marks: {
-      cockpit_l: [-0.78, 0.25],
-      cockpit_r: [0.78, 0.25],
-      tarmac_fueler: [60.6, 1.4],
-      gimli_kid: [119.2, 2.5],
-      gimli_racer: [121.3, 1.8],
-      finale_l: [119.1, 4.2],
-      finale_r: [120.9, 4.2],
-    },
+    lightDir,
+    skyColor: '#7a92b8',
+    marks: { center: [0, 0] },
     points: {},
-    bounds: { x: [-16, 210], z: [-60, 24] },
+    bounds: { x: [-460, 460], z: [-60, 460] },
     casters: [],
     uniforms: SH,
     update,

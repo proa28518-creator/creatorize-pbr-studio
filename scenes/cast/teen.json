@@ -1,0 +1,55 @@
+{
+  "_doc": "c85_teen_boy_cap | شاب مراهق (Teenage Boy) | العائلة والأعمار",
+  "id": "passenger",
+  "head": {},
+  "face": {
+    "eyeSize": 1.0,
+    "browThick": 1.25,
+    "mouthWidth": 1.0
+  },
+  "hair": {
+    "style": "short",
+    "colour": "#382a20",
+    "seed": 85
+  },
+  "hat": {
+    "kind": "ballcap",
+    "crown": "#2c6e9c",
+    "bill": "#1e4e70",
+    "backwards": true
+  },
+  "torso": {
+    "body": {
+      "build": "slim",
+      "W": 0.66,
+      "H": 0.9,
+      "band": 0.13
+    },
+    "outfit": {
+      "layers": [
+        {
+          "t": "jumper",
+          "color": "#d9543c",
+          "neckW": 0.42,
+          "neckD": 0.14
+        },
+        {
+          "t": "pocket",
+          "x": 0,
+          "y": 0.26,
+          "w": 0.44,
+          "h": 0.12,
+          "color": "#b8422e"
+        }
+      ],
+      "trousers": "#3f5a86"
+    }
+  },
+  "limbs": {
+    "legLen": 1.1,
+    "armLen": 0.84,
+    "width": 0.06,
+    "handR": 0.06
+  },
+  "hide": []
+}

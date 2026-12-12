@@ -1,0 +1,60 @@
+{
+  "_doc": "c01_pilot_captain | كابتن طيار (Airline Captain) | الطيران والبحار",
+  "id": "inspector",
+  "head": {},
+  "face": {
+    "eyeSize": 1.0,
+    "browThick": 1.25,
+    "mouthWidth": 1.0
+  },
+  "hair": {
+    "style": "short",
+    "colour": "#3a3430",
+    "seed": 1
+  },
+  "hat": {
+    "kind": "officer",
+    "crownLit": "#20304a",
+    "crownDark": "#142034",
+    "band": "#101622"
+  },
+  "torso": {
+    "body": {
+      "build": "medium",
+      "W": 0.8,
+      "H": 0.92,
+      "band": 0.1
+    },
+    "outfit": {
+      "layers": [
+        {
+          "t": "shirt",
+          "color": "#f4f6f8",
+          "collar": "point"
+        },
+        {
+          "t": "tie",
+          "color": "#1a2840"
+        },
+        {
+          "t": "jacket",
+          "color": "#1d2c44",
+          "buttons": 4,
+          "buttonColor": "#d9b24c"
+        }
+      ],
+      "trousers": "#182234"
+    }
+  },
+  "limbs": {
+    "legLen": 1.3,
+    "armLen": 0.95,
+    "width": 0.06,
+    "handR": 0.06
+  },
+  "hide": [],
+  "facialHair": {
+    "kind": "moustache",
+    "colour": "#3a3430"
+  }
+}

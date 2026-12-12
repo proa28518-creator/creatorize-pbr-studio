@@ -1,0 +1,55 @@
+{
+  "_doc": "c02_copilot_young | مساعد طيار (Young Co-Pilot) | الطيران والبحار",
+  "id": "passenger",
+  "head": {},
+  "face": {
+    "eyeSize": 1.0,
+    "browThick": 1.25,
+    "mouthWidth": 1.0
+  },
+  "hair": {
+    "style": "side_part",
+    "colour": "#4a3525",
+    "seed": 2
+  },
+  "hat": {
+    "kind": "none"
+  },
+  "torso": {
+    "body": {
+      "build": "slim",
+      "W": 0.66,
+      "H": 0.9,
+      "band": 0.13
+    },
+    "outfit": {
+      "layers": [
+        {
+          "t": "shirt",
+          "color": "#eef2f6",
+          "collar": "point"
+        },
+        {
+          "t": "tie",
+          "color": "#203556"
+        },
+        {
+          "t": "pocket",
+          "x": 0.42,
+          "y": 0.62,
+          "w": 0.18,
+          "h": 0.11,
+          "color": "#dce3ec"
+        }
+      ],
+      "trousers": "#1f2b3d"
+    }
+  },
+  "limbs": {
+    "legLen": 1.28,
+    "armLen": 0.95,
+    "width": 0.06,
+    "handR": 0.06
+  },
+  "hide": []
+}

@@ -1,0 +1,47 @@
+{
+  "_doc": "c87_kid_boy_curious | طفل فضولي (Curious Kid Boy) | العائلة والأعمار",
+  "id": "townsperson",
+  "head": {},
+  "face": {
+    "eyeSize": 1.06,
+    "browThick": 1.25,
+    "mouthWidth": 1.0
+  },
+  "hair": {
+    "style": "messy",
+    "colour": "#3c2a1e",
+    "seed": 87
+  },
+  "hat": {
+    "kind": "none"
+  },
+  "torso": {
+    "body": {
+      "build": "kid",
+      "W": 0.64,
+      "H": 0.58,
+      "band": 0.08
+    },
+    "outfit": {
+      "layers": [
+        {
+          "t": "jumper",
+          "color": "#4287b8",
+          "pattern": {
+            "type": "stripes",
+            "color": "#f2f4f6",
+            "every": 0.16
+          }
+        }
+      ],
+      "trousers": "#3a5278"
+    }
+  },
+  "limbs": {
+    "legLen": 0.72,
+    "armLen": 0.62,
+    "width": 0.052,
+    "handR": 0.052
+  },
+  "hide": []
+}
