@@ -511,7 +511,7 @@ export async function buildSet(THREE, scene, opts = {}) {
   const fuelScreen = add(new THREE.PlaneGeometry(2.38, 1.08), kgMat, 0, 1.85, 0.11, kiosk);
 
   // Fuel Truck + 3D Tank
-  const truck = new THREE.Group(); truck.position.set(4.8, 0, 3.6); truck.rotation.y = -0.35; monZone.add(truck);
+  const truck = new THREE.Group(); truck.position.set(7.8, 0, 0.8); truck.rotation.y = -0.55; monZone.add(truck);
   box(1.9, 1.4, 2.1, MMon.yellowLine, 0, 0.9, 1.5, truck);
   box(1.7, 0.6, 0.12, MMon.glass, 0, 1.25, 2.52, truck);
   add(new THREE.CylinderGeometry(0.95, 0.95, 3.8, 18), MMon.whitePaint, 0, 1.35, -1.1, truck, Math.PI / 2, 0, 0);
@@ -559,17 +559,17 @@ export async function buildSet(THREE, scene, opts = {}) {
   add(new THREE.CylinderGeometry(0.09, 0.07, 0.18, 12), MCok.whitePaint, -0.20, 0.94, 0.16, cokZone);
   add(new THREE.CylinderGeometry(0.095, 0.095, 0.08, 12), MCok.yellowLine, -0.20, 0.95, 0.16, cokZone);
 
-  add(new THREE.PlaneGeometry(0.40, 0.40), new THREE.MeshBasicMaterial({ map: gaugeLTex }), -0.24, 1.18, -0.36, cokZone);
-  add(new THREE.PlaneGeometry(0.40, 0.40), new THREE.MeshBasicMaterial({ map: gaugeRTex }), 0.24, 1.18, -0.36, cokZone);
-  const needleL = new THREE.Group(); needleL.position.set(-0.24, 1.18, -0.34); cokZone.add(needleL);
+  add(new THREE.PlaneGeometry(0.40, 0.40), new THREE.MeshBasicMaterial({ map: gaugeLTex }), -0.25, 1.24, -0.24, cokZone);
+  add(new THREE.PlaneGeometry(0.40, 0.40), new THREE.MeshBasicMaterial({ map: gaugeRTex }), 0.25, 1.24, -0.24, cokZone);
+  const needleL = new THREE.Group(); needleL.position.set(-0.25, 1.24, -0.22); cokZone.add(needleL);
   box(0.025, 0.14, 0.02, MCok.redLedOn, 0, 0.055, 0, needleL);
-  const needleR = new THREE.Group(); needleR.position.set(0.24, 1.18, -0.34); cokZone.add(needleR);
+  const needleR = new THREE.Group(); needleR.position.set(0.25, 1.24, -0.22); cokZone.add(needleR);
   box(0.025, 0.14, 0.02, MCok.redLedOn, 0, 0.055, 0, needleR);
 
-  const warnLampL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), MCok.redLedOn);
-  warnLampL.position.set(-0.56, 1.48, -0.35); cokZone.add(warnLampL);
-  const warnLampR = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), MCok.redLedOff);
-  warnLampR.position.set(0.56, 1.48, -0.35); cokZone.add(warnLampR);
+  const warnLampL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), MCok.redLedOn);
+  warnLampL.position.set(-0.28, 1.54, -0.24); cokZone.add(warnLampL);
+  const warnLampR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 12), MCok.redLedOff);
+  warnLampR.position.set(0.28, 1.54, -0.24); cokZone.add(warnLampR);
 
   const eicasOnMat = new THREE.MeshBasicMaterial({ map: eicasArtTex });
   const eicasScreens = [];
@@ -581,15 +581,15 @@ export async function buildSet(THREE, scene, opts = {}) {
     eicasScreens.push(scr);
   }
 
-  box(0.88, 0.72, 1.20, MCok.leather, 0, 0.56, 0.02, cokZone);
+  box(0.88, 0.64, 1.20, MCok.leather, 0, 0.48, 0.02, cokZone);
   for (const tx of [-0.14, -0.02]) {
-    box(0.04, 0.24, 0.06, MCok.chrome, tx, 1.04, -0.22, cokZone, 0.25, 0, 0);
-    box(0.09, 0.06, 0.09, MCok.darkMetal, tx, 1.16, -0.18, cokZone);
+    box(0.04, 0.18, 0.06, MCok.chrome, tx, 0.88, -0.04, cokZone, 0.25, 0, 0);
+    box(0.09, 0.06, 0.09, MCok.darkMetal, tx, 0.97, 0.00, cokZone);
   }
   const pumpSwitch = new THREE.Group(); pumpSwitch.position.set(0.22, 0.94, -0.16); cokZone.add(pumpSwitch);
   box(0.05, 0.16, 0.05, MCok.redLedOn, 0, 0.08, 0, pumpSwitch);
 
-  const clockGroup = new THREE.Group(); clockGroup.position.set(-0.98, 1.46, -0.36); cokZone.add(clockGroup);
+  const clockGroup = new THREE.Group(); clockGroup.position.set(0.0, 1.54, -0.24); cokZone.add(clockGroup);
   add(new THREE.PlaneGeometry(0.30, 0.30), new THREE.MeshBasicMaterial({ map: clockTex }), 0, 0, 0, clockGroup);
   const clockHand = new THREE.Group(); clockHand.position.set(0, 0, 0.02); clockGroup.add(clockHand);
   box(0.02, 0.11, 0.01, MCok.darkMetal, 0, 0.045, 0, clockHand);
@@ -810,10 +810,17 @@ export async function buildSet(THREE, scene, opts = {}) {
         sparksGroup.position.set(0, 0.22, gimPlane.group.position.z + 9.2);
         sparksGroup.visible = t < 47.4;
         sparkM.forEach((sp, i) => { sp.position.z = -((t * 16 + i * 0.9) % 4.5); });
-      } else if (t >= 49.0) {
+      } else if (t >= 49.0 && t < 52.1) {
         gimPlane.group.position.set(0, 1.55, -2.0);
         gimPlane.group.rotation.set(0.05, 0, 0);
         gimPlane.noseGear.scale.setScalar(0.001);
+        sparksGroup.visible = false;
+      } else if (t >= 52.1) {
+        const u = Math.min(1, (t - 52.1) / 2.8);
+        gimPlane.group.position.set(0, 2.2 + u * 9.5, -2.0 - u * 32.0);
+        gimPlane.group.rotation.set(-0.15, 0, 0);
+        gimPlane.noseGear.scale.setScalar(1);
+        gimPlane.fans.forEach(f => { f.rotation.z += 0.35; });
         sparksGroup.visible = false;
       } else {
         gimPlane.group.position.set(0, 14.0, -95.0);
@@ -821,8 +828,8 @@ export async function buildSet(THREE, scene, opts = {}) {
         gimPlane.noseGear.scale.setScalar(1);
         sparksGroup.visible = false;
       }
-      slideGroup.visible = t >= 49.0;
-      endSign.visible = t >= 51.0;
+      slideGroup.visible = t >= 49.0 && t < 52.1;
+      endSign.visible = t >= 50.2 && t < 52.1;
     },
   };
 }
