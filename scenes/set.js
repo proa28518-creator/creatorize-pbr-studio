@@ -1,716 +1,828 @@
-// Gimli Glider (Air Canada Flight 143, 1983) — True Boeing 767 & Cockpit Zero-Blender PBR Set
-import { createLightRig } from '/cartoon/world/look/lights.js';
+// gimli_short/scenes/set.js — True 360-Degree 3D Ricks Clips Architectural Worlds + Nano Banana PBR Textures
+// Zero Blender, zero flat 2D backdrop posters: full 3D foreground/midground/background depth + rigkit.js shaders.
 import { createKit } from '/cartoon/world/look/rigkit.js';
-import { createPost } from '/cartoon/world/look/post.js';
-import { createRigShade } from '/cartoon/world/look/rigshade.js';
+import { createLightRig } from '/cartoon/world/look/lights.js';
 
-const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+const norm = v => {
+  const l = Math.hypot(v[0], v[1], v[2]) || 1;
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
 
-function canvasTex(THREE, w, h, draw, color = false) {
+function canvasTex(THREE, w, h, draw, srgb = false) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.anisotropy = 8;
-  t.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.needsUpdate = true;
   return t;
 }
 
-const rng = s => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+const blueprintC = (g, w, h) => {
+  g.fillStyle = '#1b4978'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(180,220,255,0.22)'; g.lineWidth = 1;
+  for (let x = 0; x < w; x += 24) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+  for (let y = 0; y < h; y += 24) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+  g.strokeStyle = '#e8f4ff'; g.lineWidth = 4;
+  g.strokeRect(16, 16, w - 32, h - 32);
+  g.beginPath();
+  g.moveTo(80, h * 0.55); g.lineTo(w - 100, h * 0.55);
+  g.lineTo(w - 75, h * 0.48); g.lineTo(w - 130, h * 0.44); g.lineTo(110, h * 0.44); g.closePath();
+  g.stroke();
+  g.beginPath(); g.moveTo(100, h * 0.44); g.lineTo(70, h * 0.22); g.lineTo(125, h * 0.22); g.lineTo(160, h * 0.44); g.stroke();
+  g.fillStyle = '#e8f4ff'; g.font = 'bold 24px monospace';
+  g.fillText('BOEING 767-200 • FUEL SPEC', 36, 56);
+};
 
-function splatter(g, S, n, a, r0, r1, seed, cols = ['#000', '#fff']) {
-  const R = rng(seed);
-  for (let i = 0; i < n; i++) {
-    g.globalAlpha = a * R();
-    g.fillStyle = cols[Math.floor(R() * cols.length)];
-    const r = r0 + R() * (r1 - r0);
+const gaugeC = (g, w, h, label) => {
+  g.fillStyle = '#11161f'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#64748b'; g.lineWidth = 14;
+  g.beginPath(); g.arc(w / 2, h / 2, w * 0.44, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#090d14';
+  g.beginPath(); g.arc(w / 2, h / 2, w * 0.40, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#f8fafc'; g.lineWidth = 5;
+  for (let i = 0; i <= 10; i++) {
+    const a = Math.PI * 0.78 + (i / 10) * Math.PI * 1.44;
     g.beginPath();
-    g.ellipse(R() * S, R() * S, r, r * (0.35 + R()), R() * 3.14, 0, Math.PI * 2);
-    g.fill();
-  }
-  g.globalAlpha = 1;
-}
-
-// Bright weathered wet runway concrete/asphalt with joints & tire skid streaks
-const asphaltWetC = (g, S) => {
-  const R = rng(77);
-  g.fillStyle = '#a2a9b4';
-  g.fillRect(0, 0, S, S);
-  splatter(g, S, 1300, 0.14, 2, 20, 19, ['#484e58', '#d4dae2', '#2b3038']);
-  g.strokeStyle = 'rgba(26, 30, 38, 0.68)';
-  g.lineWidth = 3;
-  for (let y = 0; y < S; y += 128) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); }
-  for (let x = 0; x < S; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke(); }
-  for (let i = 0; i < 14; i++) {
-    g.globalAlpha = 0.14 + R() * 0.10;
-    g.fillStyle = '#20242a';
-    g.fillRect(R() * S, 0, 5 + R() * 12, S);
-  }
-  g.globalAlpha = 1;
-};
-
-// Brushed riveted aircraft aluminum with panel shade variation
-const aircraftAlumC = (g, S) => {
-  const R = rng(303);
-  g.fillStyle = '#dce2ea';
-  g.fillRect(0, 0, S, S);
-  const ph = 64, pw = 128;
-  for (let y = 0; y < S; y += ph) {
-    for (let x = 0; x < S; x += pw) {
-      const v = Math.round(216 + (R() - 0.5) * 24);
-      g.fillStyle = `rgb(${v}, ${v + 4}, ${v + 8})`;
-      g.fillRect(x, y, pw, ph);
-      for (let k = 0; k < 10; k++) {
-        g.globalAlpha = 0.06;
-        g.fillStyle = R() > 0.5 ? '#ffffff' : '#687484';
-        g.fillRect(x, y + R() * ph, pw, 1.5);
-      }
-      g.globalAlpha = 1;
-    }
-  }
-  g.strokeStyle = 'rgba(42, 50, 62, 0.52)';
-  g.lineWidth = 2;
-  for (let y = 0; y < S; y += ph) { g.beginPath(); g.moveTo(0, y); g.lineTo(S, y); g.stroke(); }
-  for (let x = 0; x < S; x += pw) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, S); g.stroke(); }
-  g.fillStyle = 'rgba(32, 40, 50, 0.65)';
-  for (let y = 8; y < S; y += ph) {
-    for (let x = 10; x < S; x += 20) {
-      g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill();
-    }
-  }
-};
-
-// Smooth cockpit trim (no tile grid!)
-const cockpitTrimC = (g, S) => {
-  g.fillStyle = '#788290';
-  g.fillRect(0, 0, S, S);
-  splatter(g, S, 650, 0.08, 3, 22, 88, ['#3a4250', '#aeb8c6']);
-};
-
-// Soft fluffy cloud deck texture for 12km altitude floor
-const cloudDeckC = (g, S) => {
-  const R = rng(512);
-  g.fillStyle = '#9aaec8';
-  g.fillRect(0, 0, S, S);
-  for (let i = 0; i < 220; i++) {
-    const cx = R() * S, cy = R() * S, rad = 22 + R() * 58;
-    const grd = g.createRadialGradient(cx, cy, 2, cx, cy, rad);
-    grd.addColorStop(0, 'rgba(246, 249, 255, 0.68)');
-    grd.addColorStop(0.55, 'rgba(210, 224, 242, 0.35)');
-    grd.addColorStop(1, 'rgba(154, 174, 200, 0)');
-    g.fillStyle = grd;
-    g.beginPath(); g.arc(cx, cy, rad, 0, 7); g.fill();
-  }
-};
-
-// Detailed Boeing 767 Instrument Panel (circular dials + EICAS + switches)
-const cockpitDashC = (g, w, h) => {
-  g.fillStyle = '#181e28';
-  g.fillRect(0, 0, w, h);
-  // Subtle panel bevels
-  g.strokeStyle = '#323c4e';
-  g.lineWidth = 4;
-  g.strokeRect(8, 8, w - 16, h - 16);
-
-  const drawDial = (cx, cy, r, label, needleAng, warn = false) => {
-    g.fillStyle = '#090e16';
-    g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill();
-    g.strokeStyle = warn ? '#ff3a3a' : '#6e7e94';
-    g.lineWidth = 4;
+    g.moveTo(w / 2 + Math.cos(a) * w * 0.30, h / 2 + Math.sin(a) * w * 0.30);
+    g.lineTo(w / 2 + Math.cos(a) * w * 0.38, h / 2 + Math.sin(a) * w * 0.38);
     g.stroke();
-    for (let a = 0; a < 12; a++) {
-      const ang = (a / 12) * Math.PI * 2;
-      g.strokeStyle = '#d8e4f2';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(cx + Math.cos(ang) * (r * 0.72), cy + Math.sin(ang) * (r * 0.72));
-      g.lineTo(cx + Math.cos(ang) * (r * 0.90), cy + Math.sin(ang) * (r * 0.90));
-      g.stroke();
-    }
-    g.strokeStyle = warn ? '#ff4444' : '#ffaa33';
-    g.lineWidth = 3.5;
+  }
+  g.fillStyle = '#ef4444'; g.font = 'bold 28px sans-serif'; g.textAlign = 'center';
+  g.fillText('ZERO', w / 2, h * 0.32);
+  g.fillStyle = '#cbd5e1'; g.font = 'bold 26px sans-serif';
+  g.fillText(label, w / 2, h * 0.80);
+};
+
+const eicasArtC = (g, w, h) => {
+  g.fillStyle = '#1e293b'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#0284c7'; g.fillRect(22, 22, w - 44, h * 0.44);
+  g.fillStyle = '#92400e'; g.fillRect(22, h * 0.44 + 22, w - 44, h * 0.44);
+  g.strokeStyle = '#f8fafc'; g.lineWidth = 4;
+  g.beginPath(); g.moveTo(22, h * 0.44 + 22); g.lineTo(w - 22, h * 0.44 + 22); g.stroke();
+  g.strokeStyle = '#facc15'; g.lineWidth = 5;
+  g.beginPath(); g.moveTo(w * 0.35, h * 0.44 + 22); g.lineTo(w * 0.45, h * 0.44 + 22);
+  g.lineTo(w * 0.50, h * 0.44 + 34); g.lineTo(w * 0.55, h * 0.44 + 22); g.lineTo(w * 0.65, h * 0.44 + 22); g.stroke();
+  g.strokeStyle = '#475569'; g.lineWidth = 14; g.strokeRect(8, 8, w - 16, h - 16);
+};
+
+const clockC = (g, w, h) => {
+  g.fillStyle = '#f8fafc'; g.beginPath(); g.arc(w / 2, h / 2, w * 0.46, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = '#1e293b'; g.lineWidth = 12; g.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
     g.beginPath();
-    g.moveTo(cx, cy);
-    g.lineTo(cx + Math.cos(needleAng) * (r * 0.76), cy + Math.sin(needleAng) * (r * 0.76));
+    g.moveTo(w / 2 + Math.cos(a) * w * 0.34, h / 2 + Math.sin(a) * w * 0.34);
+    g.lineTo(w / 2 + Math.cos(a) * w * 0.41, h / 2 + Math.sin(a) * w * 0.41);
     g.stroke();
-    g.fillStyle = '#9eb4cc';
-    g.font = 'bold 14px monospace';
-    g.textAlign = 'center';
-    g.fillText(label, cx, cy + r * 0.45);
-  };
-
-  // Pilot & Copilot flight instruments
-  drawDial(110, 120, 56, 'AIRSPD', -2.4);
-  drawDial(240, 120, 56, 'ALT 12K', -0.9);
-  drawDial(784, 120, 56, 'ALT 12K', -0.9);
-  drawDial(914, 120, 56, 'V/S', 0.4, true);
-
-  // Center EICAS screens
-  const drawEICAS = (x, y, sw, sh, title, line1, line2) => {
-    g.fillStyle = '#061420';
-    g.fillRect(x, y, sw, sh);
-    g.strokeStyle = '#26d4e8';
-    g.lineWidth = 3;
-    g.strokeRect(x, y, sw, sh);
-    g.fillStyle = '#26e89a';
-    g.font = 'bold 20px monospace';
-    g.textAlign = 'left';
-    g.fillText(title, x + 14, y + 32);
-    g.fillStyle = '#ff3838';
-    g.fillText(line1, x + 14, y + 66);
-    g.fillStyle = '#ffbb33';
-    g.fillText(line2, x + 14, y + 98);
-  };
-  drawEICAS(340, 42, 162, 130, 'EICAS L', 'L FUEL LOW', 'ENG 1: 0%');
-  drawEICAS(522, 42, 162, 130, 'EICAS R', 'KG != LB', 'ENG 2: 0%');
-
-  // Switch rows at bottom
-  for (let i = 0; i < 20; i++) {
-    g.fillStyle = (i % 5 === 0) ? '#ff3a3a' : (i % 3 === 0 ? '#28e088' : '#7a889a');
-    g.fillRect(60 + i * 46, 210, 20, 26);
   }
 };
 
-const fuelSlipC = (g, w, h) => {
-  g.fillStyle = '#eef1f6';
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#18202c';
-  g.lineWidth = 10;
-  g.strokeRect(10, 10, w - 20, h - 20);
-  g.fillStyle = '#b82222';
-  g.fillRect(15, 15, w - 30, 86);
-  g.fillStyle = '#ffffff';
-  g.font = 'bold 46px sans-serif';
-  g.textAlign = 'center';
-  g.fillText('FUEL SLIP #767 — MONTREAL', w / 2, 74);
-  g.fillStyle = '#141922';
-  g.font = 'bold 68px sans-serif';
-  g.fillText('KG  ≠  LB', w / 2, 180);
-  g.fillStyle = '#1b559c';
-  g.font = 'bold 44px sans-serif';
-  g.fillText('22,300 KG  (NEEDED)', w / 2, 255);
-  g.fillStyle = '#c82828';
-  g.fillText('22,300 LB  (LOADED!)', w / 2, 318);
-  g.fillStyle = '#cfd6e0';
-  g.fillRect(70, 360, w - 140, 60);
-  g.fillStyle = '#d82828';
-  g.fillRect(70, 360, (w - 140) * 0.45, 60);
-  g.strokeStyle = '#1d2430';
-  g.lineWidth = 6;
-  g.strokeRect(70, 360, w - 140, 60);
-  g.fillStyle = '#141922';
-  g.font = 'bold 38px sans-serif';
-  g.fillText('FUEL: 45% (HALF TANK!)', w / 2, 470);
+const cal83C = (g, w, h) => {
+  g.fillStyle = '#fdf8ef'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#dc2626'; g.fillRect(0, 0, w, 125);
+  g.fillStyle = '#ffffff'; g.font = 'bold 46px sans-serif'; g.textAlign = 'center';
+  g.fillText('JULY 23', w / 2, 82);
+  g.fillStyle = '#1e293b'; g.font = 'bold 165px sans-serif';
+  g.fillText('1983', w / 2, 345);
+  g.strokeStyle = '#64748b'; g.lineWidth = 12; g.strokeRect(6, 6, w - 12, h - 12);
 };
 
-const banner2008C = (g, w, h) => {
-  g.fillStyle = '#101826';
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#f2b749';
-  g.lineWidth = 10;
-  g.strokeRect(10, 10, w - 20, h - 20);
-  g.fillStyle = '#ffffff';
-  g.font = 'bold 62px sans-serif';
-  g.textAlign = 'center';
-  g.fillText('69 SURVIVORS • 0 FATALITIES', w / 2, 130);
-  g.fillStyle = '#f2b749';
-  g.font = 'bold 72px sans-serif';
-  g.fillText('FLEW UNTIL 2008', w / 2, 240);
+const fuelSignC = (g, w, h, big, sub, col) => {
+  g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = col; g.lineWidth = 16; g.strokeRect(12, 12, w - 24, h - 24);
+  g.fillStyle = '#38bdf8'; g.font = 'bold 40px sans-serif'; g.textAlign = 'center';
+  g.fillText('BOEING 767 • FUEL COMPUTER', w / 2, 82);
+  g.fillStyle = col; g.font = 'bold 148px sans-serif';
+  g.fillText(big, w / 2, 245);
+  g.fillStyle = '#facc15'; g.fillRect(36, 286, w - 72, 108);
+  g.fillStyle = '#0f172a'; g.font = 'bold 48px sans-serif';
+  g.fillText(sub, w / 2, 358);
 };
 
-const SUN_SKY = norm([0.62, 0.34, -0.70]);
-const PLACES = {
-  sky: {
-    sky: [0.22, 0.34, 0.54],
-    ground: [0.16, 0.20, 0.32],
-    fog: { color: '#7a92b8', density: 0.0016 },
-    ao: { floor: -30, h: 2, amt: 0.2 },
+const counter69C = (g, w, h) => {
+  g.fillStyle = '#0f172a'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#f59e0b'; g.lineWidth = 16; g.strokeRect(12, 12, w - 24, h - 24);
+  g.fillStyle = '#facc15'; g.font = 'bold 142px sans-serif'; g.textAlign = 'center';
+  g.fillText('69', w / 2, 168);
+  g.fillStyle = '#f8fafc'; g.font = 'bold 44px sans-serif';
+  g.fillText('69/69 SURVIVORS', w / 2, 245);
+};
+
+const gimliSignC = (g, w, h) => {
+  g.fillStyle = '#1e3a8a'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#f8fafc'; g.lineWidth = 14; g.strokeRect(12, 12, w - 24, h - 24);
+  g.fillStyle = '#ffffff'; g.font = 'bold 78px sans-serif'; g.textAlign = 'center';
+  g.fillText('GIMLI • AIRBASE', w / 2, 118);
+  g.fillStyle = '#fde047'; g.font = 'bold 42px sans-serif';
+  g.fillText('ABANDONED RUNWAY 32L', w / 2, 194);
+};
+
+const checkC = (g, w, h) => {
+  const s = w / 6;
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 6; x++) {
+    g.fillStyle = (x + y) % 2 === 0 ? '#111827' : '#f8fafc';
+    g.fillRect(x * s, y * s, s + 1, s + 1);
+  }
+};
+
+export const LIGHTS = {
+  scale: {
+    sky: [0.48, 0.42, 0.46], ground: [0.24, 0.18, 0.14],
+    fog: { color: '#2b2420', density: 0.006 },
+    ao: { floor: 0, h: 1.0, amt: 0.34 },
     lights: [
-      { id: 'sun', kind: 'sun', dir: SUN_SKY, color: [1.0, 0.84, 0.62], power: 1.95, wrap: 0.22 },
-      { id: 'fill', kind: 'sun', dir: norm([-0.6, 0.45, 0.65]), color: [0.48, 0.66, 0.96], power: 0.68, wrap: 0.45 },
+      { id: 'key', kind: 'sun', dir: norm([0.52, 0.78, 0.40]), color: [1.0, 0.88, 0.68], power: 2.15, wrap: 0.18 },
+      { id: 'fill', kind: 'sun', dir: norm([-0.6, 0.45, 0.6]), color: [0.58, 0.72, 0.96], power: 0.52, wrap: 0.26 },
+      { id: 'lamp', kind: 'point', pos: [-402.1, 2.2, -399.8], color: [1.0, 0.70, 0.32], power: 2.8, fall: 0.14, range: 10, wrap: 0.28 },
     ],
   },
   montreal: {
-    sky: [0.30, 0.40, 0.56],
-    ground: [0.18, 0.20, 0.24],
-    fog: { color: '#7c8ea6', density: 0.0020 },
-    ao: { floor: 0, h: 1.2, amt: 0.32 },
+    sky: [0.56, 0.74, 0.96], ground: [0.28, 0.30, 0.34],
+    fog: { color: '#b0cce8', density: 0.0012 },
+    ao: { floor: 0, h: 1.4, amt: 0.32 },
     lights: [
-      { id: 'sun', kind: 'sun', dir: norm([-0.45, 0.62, 0.64]), color: [1.0, 0.94, 0.84], power: 1.90, wrap: 0.25 },
-      { id: 'rampLamp', kind: 'point', pos: [396.8, 5.2, 2.5], color: [1.0, 0.82, 0.50], power: 4.8, fall: 0.04, range: 30, wrap: 0.30 },
-      { id: 'fill', kind: 'sun', dir: norm([0.6, 0.42, 0.5]), color: [0.54, 0.68, 0.90], power: 0.68, wrap: 0.48 },
+      { id: 'sun', kind: 'sun', dir: norm([0.62, 0.72, 0.42]), color: [1.0, 0.92, 0.78], power: 2.35, wrap: 0.16 },
+      { id: 'fill', kind: 'sun', dir: norm([-0.5, 0.5, 0.7]), color: [0.60, 0.76, 1.0], power: 0.58, wrap: 0.28 },
+      { id: 'hangar', kind: 'point', pos: [400, 8.2, -16], color: [1.0, 0.74, 0.32], power: 4.0, fall: 0.035, range: 32, wrap: 0.32 },
     ],
   },
   cockpit: {
-    sky: [0.10, 0.14, 0.26],
-    ground: [0.06, 0.07, 0.12],
-    fog: { color: '#182238', density: 0.0014 },
-    ao: { floor: 0, h: 1.2, amt: 0.36 },
+    sky: [0.46, 0.62, 0.84], ground: [0.18, 0.22, 0.28],
+    fog: { color: '#2b384e', density: 0.0035 },
+    ao: { floor: 0.2, h: 0.9, amt: 0.34 },
     lights: [
-      { id: 'sun', kind: 'sun', dir: norm([0.35, 0.48, 0.80]), color: [0.68, 0.78, 0.98], power: 0.95, wrap: 0.32 },
-      { id: 'alarm', kind: 'point', pos: [-0.65, 1.85, 401.2], color: [1.0, 0.10, 0.10], power: 0.0, fall: 0.10, range: 12, wrap: 0.32 },
-      { id: 'dash', kind: 'point', pos: [0.0, 1.45, 401.0], color: [0.24, 0.88, 0.98], power: 2.2, fall: 0.16, range: 8, wrap: 0.38 },
+      { id: 'key', kind: 'sun', dir: norm([0.48, 0.70, 0.62]), color: [1.0, 0.92, 0.80], power: 1.95, wrap: 0.18 },
+      { id: 'rim', kind: 'sun', dir: norm([-0.45, 0.45, -0.8]), color: [0.60, 0.78, 1.0], power: 0.68, wrap: 0.26 },
+      { id: 'alarm', kind: 'point', pos: [0, 1.7, 399.85], color: [1.0, 0.14, 0.08], power: 0.0, fall: 0.18, range: 8, wrap: 0.25 },
+    ],
+  },
+  glider: {
+    sky: [0.60, 0.80, 0.98], ground: [0.30, 0.42, 0.22],
+    fog: { color: '#a8d4f4', density: 0.0012 },
+    ao: { floor: 0, h: 1.0, amt: 0.28 },
+    lights: [
+      { id: 'sun', kind: 'sun', dir: norm([0.55, 0.74, 0.42]), color: [1.0, 0.92, 0.76], power: 2.25, wrap: 0.18 },
+      { id: 'fill', kind: 'sun', dir: norm([-0.5, 0.5, 0.6]), color: [0.64, 0.80, 1.0], power: 0.60, wrap: 0.26 },
     ],
   },
   gimli: {
-    sky: [0.34, 0.36, 0.48],
-    ground: [0.16, 0.15, 0.14],
-    fog: { color: '#b48f70', density: 0.0020 },
-    ao: { floor: 0, h: 1.2, amt: 0.34 },
+    sky: [0.76, 0.60, 0.64], ground: [0.30, 0.28, 0.28],
+    fog: { color: '#c89886', density: 0.0010 },
+    ao: { floor: 0, h: 1.1, amt: 0.32 },
     lights: [
-      { id: 'sun', kind: 'sun', dir: norm([0.68, 0.36, -0.64]), color: [1.0, 0.78, 0.52], power: 1.95, wrap: 0.22 },
-      { id: 'fill', kind: 'sun', dir: norm([-0.55, 0.48, 0.66]), color: [0.50, 0.64, 0.88], power: 0.66, wrap: 0.46 },
-      { id: 'sparks', kind: 'point', pos: [-400, 0.5, 0], color: [1.0, 0.48, 0.12], power: 0.0, fall: 0.04, range: 24, wrap: 0.25 },
+      { id: 'sun', kind: 'sun', dir: norm([0.55, 0.58, 0.62]), color: [1.0, 0.84, 0.62], power: 2.45, wrap: 0.16 },
+      { id: 'fill', kind: 'sun', dir: norm([-0.55, 0.6, 0.55]), color: [0.64, 0.74, 0.96], power: 0.65, wrap: 0.28 },
+      { id: 'sparks', kind: 'point', pos: [-400, 0.6, 0], color: [1.0, 0.58, 0.16], power: 0.0, fall: 0.06, range: 26, wrap: 0.25 },
     ],
   },
 };
 
-// True Aerodynamic Boeing 767 with Lathe Fuselage, Swept Wings, Swept Tail, Pylon Turbofans & Curved Cockpit Windows
-function makeBoeing767(THREE, M) {
-  const g = new THREE.Group();
-  const add = (geo, mat, x, y, z, p = g, r = null) => {
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    if (r) m.rotation.set(...r);
-    p.add(m);
-    return m;
-  };
-
-  // 1. Sleek Lathe Fuselage (nose at +Z = +7.8, tail tip at -Z = -8.6)
+function build767(T, M, withGhost = false) {
+  const g = new T.Group();
   const prof = [
-    [0.00,  7.85],
-    [0.36,  7.45],
-    [0.72,  6.85],
-    [0.98,  6.15],
-    [1.14,  5.20],
-    [1.16,  3.80],
-    [1.16, -3.60],
-    [1.00, -5.60],
-    [0.64, -7.20],
-    [0.24, -8.40],
-    [0.00, -8.70],
-  ].map(([r, z]) => new THREE.Vector2(r, z));
-  const fuseGeo = new THREE.LatheGeometry(prof, 32);
-  fuseGeo.rotateX(Math.PI / 2); // Lathe Y -> Z axis (+Z is nose)
-  add(fuseGeo, M.planeWhite, 0, 0, 0);
+    [0.01, -11.5], [0.55, -10.8], [1.18, -9.4], [1.46, -7.2],
+    [1.52, -4.0], [1.52, 4.0], [1.44, 7.2], [1.05, 10.2], [0.38, 12.6], [0.01, 13.5],
+  ].map(([r, z]) => new T.Vector2(r, z));
+  const fuseGeo = new T.LatheGeometry(prof, 32);
+  fuseGeo.rotateX(Math.PI / 2);
+  g.add(new T.Mesh(fuseGeo, M.planeWhite));
 
-  // Air Canada red cheatline along both sides
-  add(new THREE.CylinderGeometry(1.175, 1.175, 10.6, 28, 1, true, 1.38, 0.20), M.redStripe, 0, 0, 0.4, g, [Math.PI / 2, 0, 0]);
-  add(new THREE.CylinderGeometry(1.175, 1.175, 10.6, 28, 1, true, -1.58, 0.20), M.redStripe, 0, 0, 0.4, g, [Math.PI / 2, 0, 0]);
+  const bellyGeo = new T.CylinderGeometry(1.48, 1.48, 11.2, 24, 1, false, Math.PI * 0.5, Math.PI);
+  bellyGeo.rotateX(Math.PI / 2);
+  const belly = new T.Mesh(bellyGeo, M.chrome); belly.position.set(0, -0.06, 0); g.add(belly);
 
-  // Glowing cabin windows along fuselage
-  for (let wz = -4.0; wz <= 4.4; wz += 0.68) {
-    add(new THREE.BoxGeometry(2.34, 0.14, 0.24), M.windowGlow, 0, 0.30, wz);
+  const stripe = new T.Mesh(new T.BoxGeometry(3.08, 0.18, 13.5), M.redStripe);
+  stripe.position.set(0, 0.02, 0.2); g.add(stripe);
+
+  for (const sx of [-1, 1]) {
+    const win = new T.Mesh(new T.BoxGeometry(0.55, 0.26, 0.46), M.glass);
+    win.position.set(sx * 0.44, 0.56, 10.65); win.rotation.y = sx * 0.34; win.rotation.x = -0.22; g.add(win);
   }
-
-  // 2. Curved Boeing 767 Cockpit Windshield (4 angled glass panes wrapping the upper nose, NO protruding triangles!)
-  // 4-pane angled Boeing 767 cockpit windshield sitting flush on upper nose
-  for (const [wx, wy, wz, ry, rz] of [
-    [-0.24, 0.52, 6.32, -0.24,  0.08],
-    [ 0.24, 0.52, 6.32,  0.24, -0.08],
-    [-0.64, 0.46, 6.08, -0.68,  0.14],
-    [ 0.64, 0.46, 6.08,  0.68, -0.14],
-  ]) {
-    add(new THREE.BoxGeometry(0.42, 0.28, 0.10), M.darkGlass, wx, wy, wz, g, [-0.38, ry, rz]);
+  const winGeo = new T.BoxGeometry(0.06, 0.16, 0.18);
+  for (const sx of [-1, 1]) {
+    for (let z = -6.8; z <= 7.8; z += 0.72) {
+      const cw = new T.Mesh(winGeo, M.glass);
+      cw.position.set(sx * 1.49, 0.38, z); g.add(cw);
+    }
   }
-  add(new THREE.BoxGeometry(0.06, 0.30, 0.12), M.planeWhite, 0, 0.53, 6.35, g, [-0.38, 0, 0]);
+  const wingShape = new T.Shape();
+  wingShape.moveTo(0, 0); wingShape.lineTo(10.8, -4.4); wingShape.lineTo(10.8, -5.6); wingShape.lineTo(0, -3.2); wingShape.closePath();
+  const wingGeo = new T.ExtrudeGeometry(wingShape, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 });
+  wingGeo.rotateX(-Math.PI / 2);
+  const wR = new T.Mesh(wingGeo, M.planeWhite); wR.position.set(1.2, -0.25, 1.5); wR.rotation.z = 0.06; g.add(wR);
+  const wL = new T.Mesh(wingGeo, M.planeWhite); wL.scale.x = -1; wL.position.set(-1.2, -0.25, 1.5); wL.rotation.z = -0.06; g.add(wL);
 
-  // 3. Swept-back Wings (31-deg sweep + slight dihedral)
-  const makeWing = side => {
-    const s = new THREE.Shape();
-    s.moveTo(0, 1.65);
-    s.lineTo(side * 7.8, -1.95);
-    s.lineTo(side * 7.8, -2.75);
-    s.lineTo(0, -1.05);
-    s.closePath();
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
-    geo.rotateX(-Math.PI / 2);
-    const m = new THREE.Mesh(geo, M.planeWhite);
-    m.position.set(0, -0.22, 0.4);
-    m.rotation.z = side * 0.065; // 3.7 deg upward dihedral
-    g.add(m);
-
-  };
-  makeWing(1);
-  makeWing(-1);
-
-  // 4. Swept Vertical Tail Fin + Horizontal Stabilizers
-  const tailShape = new THREE.Shape();
-  tailShape.moveTo(0, 0);
-  tailShape.lineTo(2.4, 0);
-  tailShape.lineTo(0.85, 3.25);
-  tailShape.lineTo(-0.35, 3.25);
-  tailShape.closePath();
-  const tailGeo = new THREE.ExtrudeGeometry(tailShape, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 });
+  const fans = [];
+  for (const sx of [-1, 1]) {
+    const eng = new T.Group(); eng.position.set(sx * 4.5, -1.1, 1.0);
+    const pylon = new T.Mesh(new T.BoxGeometry(0.32, 0.8, 1.8), M.chrome); pylon.position.set(0, 0.55, 0); eng.add(pylon);
+    const cowl = new T.Mesh(new T.CylinderGeometry(0.84, 0.78, 2.5, 22, 1, true), M.planeWhite);
+    cowl.rotation.x = Math.PI / 2; eng.add(cowl);
+    const lip = new T.Mesh(new T.TorusGeometry(0.82, 0.08, 10, 22), M.chrome);
+    lip.position.set(0, 0, 1.25); eng.add(lip);
+    const fan = new T.Group(); fan.position.set(0, 0, 1.0);
+    const hub = new T.Mesh(new T.ConeGeometry(0.22, 0.46, 12), M.darkMetal); hub.rotation.x = Math.PI / 2; fan.add(hub);
+    for (let b = 0; b < 8; b++) {
+      const bl = new T.Mesh(new T.BoxGeometry(0.11, 0.72, 0.04), M.chrome);
+      bl.rotation.z = (b / 8) * Math.PI * 2;
+      bl.position.set(Math.cos(bl.rotation.z) * 0.36, Math.sin(bl.rotation.z) * 0.36, 0);
+      fan.add(bl);
+    }
+    eng.add(fan); fans.push(fan); g.add(eng);
+  }
+  const tailShape = new T.Shape();
+  tailShape.moveTo(0, 0); tailShape.lineTo(3.2, 0); tailShape.lineTo(1.1, 4.4); tailShape.lineTo(-0.3, 4.4); tailShape.closePath();
+  const tailGeo = new T.ExtrudeGeometry(tailShape, { depth: 0.22, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 2 });
   tailGeo.rotateY(Math.PI / 2);
-  add(tailGeo, M.redStripe, -0.08, 0.65, -5.85);
+  const vTail = new T.Mesh(tailGeo, M.redStripe); vTail.position.set(-0.11, 0.9, -7.2); g.add(vTail);
 
-  const hStab = side => {
-    const hs = new THREE.Shape();
-    hs.moveTo(0, 0.6);
-    hs.lineTo(side * 2.9, -0.8);
-    hs.lineTo(side * 2.9, -1.35);
-    hs.lineTo(0, -0.45);
-    hs.closePath();
-    const hGeo = new THREE.ExtrudeGeometry(hs, { depth: 0.12, bevelEnabled: false });
-    hGeo.rotateX(-Math.PI / 2);
-    add(hGeo, M.planeWhite, 0, 0.22, -7.2);
-  };
-  hStab(1);
-  hStab(-1);
+  const hStab = new T.Mesh(new T.BoxGeometry(8.2, 0.14, 1.7), M.planeWhite);
+  hStab.position.set(0, 0.45, -9.8); g.add(hStab);
 
-  // 5. Twin Turbofan Engines suspended on Pylons
-  for (const sx of [-3.3, 3.3]) {
-    add(new THREE.BoxGeometry(0.18, 0.62, 1.35), M.chrome, sx, -0.45, 0.85);
-    const nacProf = [
-      [0.44, 1.25], [0.58, 1.05], [0.60, 0.2], [0.56, -0.85], [0.40, -1.25],
-    ].map(([r, z]) => new THREE.Vector2(r, z));
-    const nacGeo = new THREE.LatheGeometry(nacProf, 24);
-    nacGeo.rotateX(Math.PI / 2);
-    add(nacGeo, M.planeWhite, sx, -0.82, 0.95);
-    add(new THREE.TorusGeometry(0.51, 0.06, 10, 24), M.chrome, sx, -0.82, 2.15);
-    add(new THREE.CylinderGeometry(0.44, 0.44, 0.14, 18), M.darkMetal, sx, -0.82, 2.02, g, [Math.PI / 2, 0, 0]);
+  const noseGear = new T.Group(); noseGear.position.set(0, -1.45, 9.4);
+  const strut = new T.Mesh(new T.CylinderGeometry(0.08, 0.08, 1.15, 10), M.chrome);
+  strut.position.set(0, -0.45, 0); noseGear.add(strut);
+  for (const wx of [-0.20, 0.20]) {
+    const wh = new T.Mesh(new T.CylinderGeometry(0.28, 0.28, 0.16, 16), M.tire);
+    wh.rotation.z = Math.PI / 2; wh.position.set(wx, -0.98, 0); noseGear.add(wh);
   }
-
-  // 6. Landing Gear
-  const rearGear = new THREE.Group();
-  for (const sx of [-1.45, 1.45]) {
-    add(new THREE.CylinderGeometry(0.09, 0.09, 1.4, 12), M.chrome, sx, -1.35, -0.6, rearGear);
-    add(new THREE.CylinderGeometry(0.38, 0.38, 0.32, 18), M.tire, sx, -1.98, -0.6, rearGear, [0, 0, Math.PI / 2]);
-    add(new THREE.CylinderGeometry(0.18, 0.18, 0.34, 14), M.chrome, sx, -1.98, -0.6, rearGear, [0, 0, Math.PI / 2]);
-  }
-  g.add(rearGear);
-
-  const noseGear = new THREE.Group();
-  noseGear.position.set(0, -0.95, 5.1);
-  add(new THREE.CylinderGeometry(0.08, 0.08, 1.18, 12), M.chrome, 0, -0.55, 0, noseGear);
-  add(new THREE.CylinderGeometry(0.30, 0.30, 0.26, 18), M.tire, 0, -1.05, 0, noseGear, [0, 0, Math.PI / 2]);
-  add(new THREE.CylinderGeometry(0.14, 0.14, 0.28, 14), M.chrome, 0, -1.05, 0, noseGear, [0, 0, Math.PI / 2]);
   g.add(noseGear);
 
-  return { group: g, rearGear, noseGear };
+  if (withGhost) {
+    const ghost = new T.Group();
+    const gMat = new T.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, depthWrite: false });
+    const gWing = new T.Mesh(new T.BoxGeometry(20, 0.08, 2.2), gMat); ghost.add(gWing);
+    const gFuse = new T.Mesh(new T.CylinderGeometry(0.35, 0.18, 9.0, 12), gMat);
+    gFuse.rotation.x = Math.PI / 2; ghost.add(gFuse);
+    ghost.position.set(0, 3.6, 0); g.add(ghost);
+  }
+  return { group: g, fans, noseGear };
 }
 
-export function buildSet(THREE, scene, opts = {}) {
-  const group = new THREE.Group();
-  group.name = 'set.gimli_glider_pbr';
-  scene.add(group);
+// Detailed 3D Multi-Part Stylized Race Car (curved hood, wheel arches, windshield, spoiler, chrome rims)
+function buildRaceCar(T, M, bodyMat) {
+  const g = new T.Group();
+  const profile = new T.Shape();
+  profile.moveTo(-1.90, 0.24);
+  profile.lineTo(1.90, 0.24);
+  profile.lineTo(1.90, 0.56);
+  profile.quadraticCurveTo(1.55, 0.80, 0.82, 0.86);
+  profile.lineTo(0.34, 1.32);
+  profile.lineTo(-0.74, 1.32);
+  profile.lineTo(-1.26, 0.88);
+  profile.lineTo(-1.86, 0.84);
+  profile.closePath();
 
-  const lightDir = SUN_SKY;
-  const SH = {
-    uShadowMap: { value: null },
-    uShadowMatrix: { value: new THREE.Matrix4() },
-    uShadowOn: { value: 0 },
-    uShadowTexel: { value: 1 / 2048 },
-    uShadowSoft: { value: 1.4 },
-    uShadowBias: { value: 0.0006 },
-    uSunDir: { value: new THREE.Vector3(...lightDir) },
+  const chassisGeo = new T.ExtrudeGeometry(profile, {
+    depth: 1.54, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.10, bevelSegments: 4,
+  });
+  chassisGeo.translate(0, 0, -0.77);
+  chassisGeo.rotateY(Math.PI / 2);
+  g.add(new T.Mesh(chassisGeo, bodyMat));
+
+  const glass = new T.Mesh(new T.BoxGeometry(1.40, 0.44, 1.36), M.glass);
+  glass.position.set(0, 1.06, -0.14); g.add(glass);
+  const stripe = new T.Mesh(new T.BoxGeometry(0.36, 0.04, 3.68), M.stripeWhite);
+  stripe.position.set(0, 0.88, 0.02); g.add(stripe);
+  const bumper = new T.Mesh(new T.BoxGeometry(1.76, 0.14, 0.24), M.chrome);
+  bumper.position.set(0, 0.34, 1.92); g.add(bumper);
+
+  const wing = new T.Mesh(new T.BoxGeometry(1.80, 0.09, 0.36), bodyMat);
+  wing.position.set(0, 1.18, -1.70); g.add(wing);
+  for (const sx of [-0.55, 0.55]) {
+    const st = new T.Mesh(new T.BoxGeometry(0.08, 0.36, 0.14), M.darkMetal);
+    st.position.set(sx, 1.00, -1.70); g.add(st);
+  }
+  for (const sx of [-0.54, 0.54]) {
+    const hl = new T.Mesh(new T.SphereGeometry(0.13, 10, 8), M.headlight);
+    hl.position.set(sx, 0.54, 1.90); g.add(hl);
+    const tl = new T.Mesh(new T.BoxGeometry(0.28, 0.10, 0.06), M.redLedOn);
+    tl.position.set(sx, 0.66, -1.90); g.add(tl);
+  }
+  for (const [wx, wz] of [[-0.90, 1.15], [0.90, 1.15], [-0.90, -1.15], [0.90, -1.15]]) {
+    const w = new T.Mesh(new T.CylinderGeometry(0.38, 0.38, 0.26, 18), M.tire);
+    w.rotation.z = Math.PI / 2; w.position.set(wx, 0.38, wz); g.add(w);
+    const rim = new T.Mesh(new T.CylinderGeometry(0.22, 0.22, 0.28, 12), M.chrome);
+    rim.rotation.z = Math.PI / 2; rim.position.set(wx, 0.38, wz); g.add(rim);
+  }
+  return g;
+}
+
+export async function buildSet(THREE, scene, opts = {}) {
+  const rig = opts.rig || createLightRig(THREE, LIGHTS);
+  const group = new THREE.Group();
+  scene.add(group);
+  const kit = createKit(THREE, rig, { group });
+
+  const loader = new THREE.TextureLoader();
+  const loadTex = async (file, { repeat = true, srgb = false, premul = false } = {}) => {
+    const t = await loader.loadAsync(new URL('./textures/' + file, import.meta.url).href);
+    if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    if (premul) { t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; }
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    return t;
   };
 
-  const rig = createLightRig(THREE, PLACES, {});
-  const kit = createKit(THREE, rig, { shadow: SH, group });
+  const [woodTex, aspTex, grassTex, hangTex, planeTex, leatherTex, treeTex] = await Promise.all([
+    loadTex('wood_oak.jpg'),
+    loadTex('asphalt.jpg'),
+    loadTex('grass.jpg'),
+    loadTex('hangar_wall.jpg'),
+    loadTex('plane_metal.jpg'),
+    loadTex('cockpit_leather.jpg'),
+    loadTex('tree.png', { repeat: false, premul: true }),
+  ]);
 
-  const asphaltTex = canvasTex(THREE, 512, 512, asphaltWetC);
-  const alumTex = canvasTex(THREE, 512, 512, aircraftAlumC);
-  const cokTex = canvasTex(THREE, 512, 512, cockpitTrimC);
-  const cloudTex = canvasTex(THREE, 512, 512, cloudDeckC, true);
-  const dashTex = canvasTex(THREE, 1024, 256, cockpitDashC, true);
-  const slipTex = canvasTex(THREE, 1024, 512, fuelSlipC, true);
-  const bannerTex = canvasTex(THREE, 1024, 320, banner2008C, true);
+  const bpTex = canvasTex(THREE, 512, 340, blueprintC, true);
+  const gaugeLTex = canvasTex(THREE, 512, 512, (g, w, h) => gaugeC(g, w, h, 'ENG 1 N1'), true);
+  const gaugeRTex = canvasTex(THREE, 512, 512, (g, w, h) => gaugeC(g, w, h, 'ENG 2 N1'), true);
+  const eicasArtTex = canvasTex(THREE, 512, 360, eicasArtC, true);
+  const clockTex = canvasTex(THREE, 512, 512, clockC, true);
+  const calTex = canvasTex(THREE, 512, 512, cal83C, true);
+  const kgTex = canvasTex(THREE, 1024, 440, (g, w, h) => fuelSignC(g, w, h, 'KG', 'KILOGRAMS (METRIC)', '#22c55e'), true);
+  const lbTex = canvasTex(THREE, 1024, 440, (g, w, h) => fuelSignC(g, w, h, 'LB', 'POUNDS • HALF TANK!', '#ef4444'), true);
+  const c69Tex = canvasTex(THREE, 768, 300, counter69C, true);
+  const gimSignTex = canvasTex(THREE, 1024, 260, gimliSignC, true);
+  const checkTex = canvasTex(THREE, 512, 340, checkC, true);
 
   const mkM = place => ({
-    asphalt:     kit.surface(place, '#646d7a', { map: asphaltTex, uv: 1, tile: [10, 10], bump: 0.075, gloss: 58, spec: 0.85, wet: 0.85, grime: 0.35 }),
-    grass:       kit.surface(place, '#465738', { gloss: 12, spec: 0.10, grime: 0.35 }),
-    lineWhite:   kit.surface(place, '#ecf0f6', { gloss: 28, spec: 0.25, wet: 0.5 }),
-    lineYellow:  kit.surface(place, '#f0b83a', { gloss: 34, spec: 0.35, wet: 0.5 }),
-    planeWhite:  kit.surface(place, '#f2f5fa', { map: alumTex, uv: 3, tile: [2.2, 2.2], bump: 0.055, gloss: 88, spec: 1.45, wet: 0.35, grime: 0.20 }),
-    chrome:      kit.surface(place, '#b8c4d4', { map: alumTex, uv: 3, tile: [1.5, 1.5], bump: 0.03, gloss: 96, spec: 1.75, wet: 0.45 }),
-    redStripe:   kit.surface(place, '#c62828', { map: alumTex, uv: 3, tile: [2, 2], bump: 0.02, gloss: 76, spec: 1.05 }),
-    darkMetal:   kit.surface(place, '#242934', { map: cokTex, uv: 3, tile: [1.5, 1.5], bump: 0.04, gloss: 78, spec: 1.25 }),
-    tire:        kit.surface(place, '#16181c', { gloss: 14, spec: 0.16 }),
-    darkGlass:   kit.surface(place, '#10223a', { gloss: 98, spec: 1.65, wet: 0.4 }),
-    windowGlow:  kit.surface(place, '#ffd998', { gloss: 90, spec: 1.0, emit: 0.90 }),
-    truckYellow: kit.surface(place, '#e8a824', { map: alumTex, uv: 3, tile: [2, 2], bump: 0.04, gloss: 64, spec: 0.90 }),
-    coneOrange:  kit.surface(place, '#f25c18', { gloss: 48, spec: 0.55 }),
-    carBlue:     kit.surface(place, '#245eb2', { gloss: 88, spec: 1.45 }),
-    carRed:      kit.surface(place, '#c92e28', { gloss: 88, spec: 1.45 }),
-    cockpitWall: kit.surface(place, '#2c3444', { map: cokTex, uv: 3, tile: [2, 2], bump: 0.04, gloss: 48, spec: 0.65 }),
-    seatCloth:   kit.surface(place, '#1a202c', { gloss: 18, spec: 0.18 }),
-    dashBoard:   new THREE.MeshBasicMaterial({ map: dashTex }),
-    screenOff:   kit.surface(place, '#0b0e14', { gloss: 90, spec: 1.2, emit: 0.0 }),
-    alarmOn:     kit.surface(place, '#ff1e1e', { gloss: 95, spec: 1.2, emit: 1.0 }),
-    sparkOrange: kit.surface(place, '#ff5e14', { gloss: 98, spec: 1.4, emit: 1.0 }),
-    sparkCore:   kit.surface(place, '#ffb028', { gloss: 98, spec: 1.4, emit: 1.0 }),
-    cloudDeck:   new THREE.MeshBasicMaterial({ map: cloudTex }),
-    slipBoard:   new THREE.MeshBasicMaterial({ map: slipTex }),
-    bannerBoard: new THREE.MeshBasicMaterial({ map: bannerTex }),
+    planeWhite: kit.surface(place, '#f2f5f9', { map: planeTex, uv: 0, tile: [2, 2], bump: 0.06, gloss: 48, spec: 0.42, grime: 0.06 }),
+    chrome:     kit.surface(place, '#b8c4d4', { bump: 0.02, gloss: 92, spec: 0.90, grime: 0.06 }),
+    darkMetal:  kit.surface(place, '#283242', { gloss: 18, spec: 0.16, grime: 0.14 }),
+    redStripe:  kit.surface(place, '#d62828', { gloss: 38, spec: 0.35 }),
+    glass:      kit.surface(place, '#24405c', { gloss: 100, spec: 0.95 }),
+    tire:       kit.surface(place, '#1e2228', { bump: 0.08, gloss: 12, spec: 0.10, grime: 0.18 }),
+    asphalt:    kit.surface(place, '#d4dbe4', { map: aspTex, uv: 1, tile: [14, 14], bump: 0.10, gloss: 22, spec: 0.24, grime: 0.18, wet: 0.16 }),
+    grass:      kit.surface(place, '#cfe2ba', { map: grassTex, uv: 1, tile: [10, 10], bump: 0.08, gloss: 8, spec: 0.06, grime: 0.18 }),
+    foliageA:   kit.surface(place, '#3f6e34', { bump: 0.08, gloss: 8, spec: 0.05, grime: 0.20 }),
+    foliageB:   kit.surface(place, '#558c40', { bump: 0.08, gloss: 8, spec: 0.05, grime: 0.18 }),
+    wood:       kit.surface(place, '#ebd8c4', { map: woodTex, uv: 1, tile: [3.6, 3.6], bump: 0.10, gloss: 26, spec: 0.24, grime: 0.10 }),
+    walnut:     kit.surface(place, '#8c6446', { map: woodTex, uv: 3, tile: [4.5, 4.5], bump: 0.08, gloss: 18, spec: 0.16, grime: 0.14 }),
+    hangarWall: kit.surface(place, '#dce4ee', { map: hangTex, uv: 3, tile: [8, 6], bump: 0.10, gloss: 26, spec: 0.24, grime: 0.12 }),
+    brass:      kit.surface(place, '#e0a938', { gloss: 82, spec: 0.78, grime: 0.10 }),
+    whitePaint: kit.surface(place, '#e6ecf2', { gloss: 16, spec: 0.15, grime: 0.12 }),
+    stripeWhite:kit.surface(place, '#f1f5f9', { gloss: 24, spec: 0.20 }),
+    yellowLine: kit.surface(place, '#eab308', { gloss: 20, spec: 0.18 }),
+    redLedOn:   kit.surface(place, '#ef4444', { emit: 1.45, gloss: 20, spec: 0.2 }),
+    redLedOff:  kit.surface(place, '#450a0a', { gloss: 14, spec: 0.1 }),
+    headlight:  kit.surface(place, '#fef08a', { emit: 1.35 }),
+    amberGlow:  kit.surface(place, '#fbbf24', { emit: 1.45 }),
+    eicasOff:   kit.surface(place, '#0f172a', { gloss: 22, spec: 0.18 }),
+    paper:      kit.surface(place, '#efe6d5', { gloss: 6, spec: 0.04, grime: 0.08 }),
+    leather:    kit.surface(place, '#2e3848', { bump: 0.03, gloss: 18, spec: 0.20, grime: 0.10 }),
   });
 
-  const MSky = mkM('sky');
+  const MSca = mkM('scale');
   const MMon = mkM('montreal');
   const MCok = mkM('cockpit');
+  const MGli = mkM('glider');
   const MGim = mkM('gimli');
 
-  const add = (geo, mat, x, y, z, parent = group, rot = null) => {
+  const add = (geo, mat, x, y, z, p = group, rx = 0, ry = 0, rz = 0) => {
     const m = new THREE.Mesh(geo, mat);
-    m.position.set(x, y, z);
-    if (rot) m.rotation.set(...rot);
-    parent.add(m);
-    return m;
+    m.position.set(x, y, z); m.rotation.set(rx, ry, rz); p.add(m); return m;
   };
-  const box = (w, h, d, mat, x, y0, z, parent = group, rot = null) =>
-    add(new THREE.BoxGeometry(w, h, d), mat, x, y0 + h / 2, z, parent, rot);
+  const box = (w, h, d, mat, x, y, z, p = group, rx = 0, ry = 0, rz = 0) =>
+    add(new THREE.BoxGeometry(w, h, d), mat, x, y, z, p, rx, ry, rz);
 
-  const sky = kit.sky(0, 0, 1200, {
-    top: '#1a2d4e',
-    hor: '#b8cbe0',
-    low: '#4d6078',
-    sun: SUN_SKY,
-    sunColor: [1.0, 0.84, 0.60],
-    cover: 0.64,
-    cloudLit: '#ffffff',
-    cloudDark: '#647694',
-    scale: 2.8,
+  const treeDefs = [{ name: 'tree', tex: treeTex, h: 1.0, w: 1.0, kind: 'floor' }];
+
+  // =========================================================================
+  // ZONE 1: 360° 3D AVIATION STUDY (-400, 0, -400)
+  // =========================================================================
+  const scaZone = new THREE.Group(); scaZone.position.set(-400, 0, -400); group.add(scaZone);
+  box(16, 0.3, 14, MSca.wood, 0, -0.15, 0, scaZone); // Oak desk
+  box(16, 8.5, 0.3, MSca.walnut, 0, 4.1, -3.9, scaZone); // Back walnut wall
+  box(0.3, 8.5, 14, MSca.walnut, -5.2, 4.1, 0, scaZone); // Left wall
+  box(0.3, 8.5, 14, MSca.walnut, 5.2, 4.1, 0, scaZone); // Right wall
+  box(16, 0.28, 0.45, MSca.darkMetal, 0, 0.14, -3.7, scaZone); // Wainscot baseboard
+  box(16, 0.25, 0.45, MSca.darkMetal, 0, 5.8, -3.7, scaZone); // Crown molding
+  for (const px of [-3.6, 0.0, 3.6]) box(0.36, 6.2, 0.36, MSca.walnut, px, 3.0, -3.72, scaZone); // 3D pilasters
+
+  // 3D Recessed Twilight Window + Mullions + Sunbeam Shaft
+  box(2.5, 2.9, 0.26, MSca.darkMetal, -1.8, 2.65, -3.72, scaZone);
+  add(new THREE.PlaneGeometry(2.15, 2.55), new THREE.MeshBasicMaterial({ color: 0xffb37a }), -1.8, 2.65, -3.57, scaZone);
+  box(2.2, 0.08, 0.14, MSca.darkMetal, -1.8, 2.65, -3.52, scaZone);
+  box(0.08, 2.6, 0.14, MSca.darkMetal, -1.8, 2.65, -3.52, scaZone);
+  box(2.7, 0.14, 0.42, MSca.walnut, -1.8, 1.18, -3.58, scaZone); // Sill
+  for (let bl = 0; bl < 8; bl++) box(2.12, 0.06, 0.04, MSca.paper, -1.8, 3.72 - bl * 0.18, -3.50, scaZone, 0.35, 0, 0); // Venetian blinds
+  for (let rx = -2.5; rx <= -1.1; rx += 0.22) box(0.12, 0.72, 0.24, MSca.whitePaint, rx, 0.55, -3.65, scaZone); // Radiator
+  add(new THREE.CylinderGeometry(0.11, 0.09, 0.22, 12), MSca.whitePaint, 1.45, 0.11, 1.15, scaZone); // Coffee mug
+  const beam = new THREE.Mesh(
+    new THREE.ConeGeometry(2.9, 7.8, 20, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffd296, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide })
+  );
+  beam.position.set(-0.7, 2.1, -1.5); beam.rotation.set(0.28, 0, -0.35); scaZone.add(beam);
+
+  // 3D Framed Blueprint + Wall Sconces + 3D Bookshelf
+  box(2.5, 1.75, 0.16, MSca.darkMetal, 1.8, 2.75, -3.72, scaZone);
+  add(new THREE.PlaneGeometry(2.26, 1.50), new THREE.MeshBasicMaterial({ map: bpTex }), 1.8, 2.75, -3.62, scaZone);
+  for (const sx of [-3.6, 3.6]) {
+    box(0.18, 0.35, 0.22, MSca.brass, sx, 2.7, -3.45, scaZone);
+    add(new THREE.SphereGeometry(0.14, 10, 8), MSca.amberGlow, sx, 2.95, -3.38, scaZone);
+  }
+
+  // Brass Desk Lamp + Foreground Aviation Books & Rolled Blueprint
+  add(new THREE.CylinderGeometry(0.28, 0.34, 0.12, 18), MSca.brass, -2.25, 0.06, -0.6, scaZone);
+  add(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 12), MSca.brass, -2.25, 0.80, -0.6, scaZone);
+  add(new THREE.ConeGeometry(0.45, 0.42, 18, 1, true), MSca.brass, -2.05, 1.55, -0.5, scaZone, 0, 0, -0.45);
+  add(new THREE.SphereGeometry(0.14, 12, 10), MSca.amberGlow, -2.02, 1.42, -0.48, scaZone);
+
+  box(0.85, 0.14, 1.10, MSca.redStripe, 2.25, 0.07, -0.95, scaZone, 0, 0.22, 0);
+  box(0.80, 0.12, 1.05, MSca.darkMetal, 2.20, 0.20, -0.92, scaZone, 0, -0.15, 0);
+  add(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 14), MSca.paper, -2.2, 0.09, 1.8, scaZone, 0, 0.4, Math.PI / 2);
+
+  // Brass Balance Scale
+  const scaleGroup = new THREE.Group(); scaleGroup.position.set(0, 0.02, 0); scaZone.add(scaleGroup);
+  add(new THREE.CylinderGeometry(0.95, 1.18, 0.22, 28), MSca.darkMetal, 0, 0.11, 0, scaleGroup);
+  add(new THREE.CylinderGeometry(0.75, 0.85, 0.12, 24), MSca.brass, 0, 0.26, 0, scaleGroup);
+  add(new THREE.CylinderGeometry(0.11, 0.18, 2.45, 18), MSca.brass, 0, 1.45, 0, scaleGroup);
+  add(new THREE.SphereGeometry(0.18, 16, 14), MSca.brass, 0, 2.75, 0, scaleGroup);
+  const scaleBeam = new THREE.Group(); scaleBeam.position.set(0, 2.52, 0); scaleGroup.add(scaleBeam);
+  box(3.3, 0.13, 0.16, MSca.brass, 0, 0, 0, scaleBeam);
+
+  const panL = new THREE.Group(); panL.position.set(-1.42, 0, 0); scaleBeam.add(panL);
+  add(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 8), MSca.brass, 0, -0.52, 0, panL);
+  add(new THREE.CylinderGeometry(0.76, 0.62, 0.09, 24), MSca.brass, 0, -1.06, 0, panL);
+  const mini767 = build767(THREE, MSca, false);
+  mini767.group.scale.setScalar(0.056); mini767.group.position.set(0, -0.84, 0);
+  mini767.group.rotation.y = Math.PI * 0.35; panL.add(mini767.group);
+
+  const panR = new THREE.Group(); panR.position.set(1.42, 0, 0); scaleBeam.add(panR);
+  add(new THREE.CylinderGeometry(0.025, 0.025, 1.05, 8), MSca.brass, 0, -0.52, 0, panR);
+  add(new THREE.CylinderGeometry(0.76, 0.62, 0.09, 24), MSca.brass, 0, -1.06, 0, panR);
+  box(0.86, 0.94, 0.12, MSca.paper, 0, -0.56, 0, panR);
+  add(new THREE.PlaneGeometry(0.82, 0.90), new THREE.MeshBasicMaterial({ map: calTex }), 0, -0.56, 0.065, panR);
+
+  // =========================================================================
+  // ZONE 2: 360° 3D MONTREAL AIRPORT & HANGAR (400, 0, 0)
+  // =========================================================================
+  const monZone = new THREE.Group(); monZone.position.set(400, 0, 0); group.add(monZone);
+  kit.sky(400, 0, 220, {
+    top: '#2e6ec2', hor: '#c4e2ff', low: '#90b4d8',
+    cloudLit: '#ffffff', cloudDark: '#bdd2ea',
+    sun: [0.55, 0.72, 0.42], sunColor: [1.0, 0.95, 0.80], cover: 0.44, scale: 1.4, sunGlow: 1.15,
   });
 
-  // =========================================================================
-  // 1. SKY ZONE [0, 0, 0]: 12km altitude (NO spheres! real cloud deck plane)
-  // =========================================================================
-  const skyZone = new THREE.Group();
-  group.add(skyZone);
-  add(new THREE.PlaneGeometry(520, 520), MSky.cloudDeck, 0, -28, 0, skyZone, [-Math.PI / 2, 0, 0]);
-  const planeSky = makeBoeing767(THREE, MSky);
-  skyZone.add(planeSky.group);
+  box(140, 0.2, 140, MMon.asphalt, 0, -0.1, 0, monZone);
+  box(140, 0.16, 48, MMon.grass, 0, -0.12, -58, monZone);
+  for (let z = -30; z <= 30; z += 8) box(0.45, 0.03, 4.2, MMon.yellowLine, 0, 0.02, z, monZone);
 
-  const skySlip = new THREE.Group();
-  skySlip.position.set(2.2, 3.8, 3.0);
-  box(3.4, 1.8, 0.08, MSky.chrome, 0, -0.9, -0.05, skySlip);
-  add(new THREE.PlaneGeometry(3.2, 1.6), MSky.slipBoard, 0, 0, 0.01, skySlip);
-  skyZone.add(skySlip);
-
-  // =========================================================================
-  // 2. MONTREAL ZONE [400, 0, 0]: Bright wet concrete + crisp 767 behind sign
-  // =========================================================================
-  const monZone = new THREE.Group();
-  monZone.position.set(400, 0, 0);
-  group.add(monZone);
-  box(90, 0.4, 90, MMon.asphalt, 0, -0.4, 0, monZone);
-  for (let z = -30; z <= 25; z += 7) box(0.28, 0.02, 3.8, MMon.lineYellow, -2.5, 0, z, monZone);
-  add(new THREE.CylinderGeometry(0.10, 0.15, 5.6, 12), MMon.chrome, -3.2, 2.8, 2.5, monZone);
-  box(0.85, 0.25, 0.35, MMon.windowGlow, -3.2, 5.5, 2.5, monZone);
-  const planeMon = makeBoeing767(THREE, MMon);
-  planeMon.group.position.set(-4.2, 2.1, -16);
-  planeMon.group.rotation.y = 0.52;
-  monZone.add(planeMon.group);
-  box(2.8, 1.8, 6.2, MMon.truckYellow, -4.6, 0.35, -2.5, monZone);
-  box(2.5, 1.6, 2.0, MMon.truckYellow, -4.6, 0.35, 1.6, monZone);
-  box(2.1, 0.65, 0.12, MMon.darkGlass, -4.6, 1.15, 2.62, monZone);
-  for (const wz of [-4.2, -1.2, 1.6]) {
-    add(new THREE.CylinderGeometry(0.42, 0.42, 0.32, 16), MMon.tire, -3.25, 0.42, wz, monZone, [0, 0, Math.PI / 2]);
+  // True 3D Open Hangar Building with Steel Roof Trusses, Sliding Doors & Warm Floodlights
+  box(38, 13.5, 0.8, MMon.hangarWall, 0, 6.75, -34, monZone); // Back wall
+  box(0.8, 13.5, 18, MMon.hangarWall, -19, 6.75, -25, monZone); // Left wall
+  box(0.8, 13.5, 18, MMon.hangarWall, 19, 6.75, -25, monZone); // Right wall
+  box(40, 0.9, 20, MMon.darkMetal, 0, 13.6, -25, monZone); // Roof
+  // Sliding Hangar Doors (left & right front pillars)
+  box(8.5, 10.5, 0.8, MMon.hangarWall, -14.5, 5.25, -16.2, monZone);
+  box(8.5, 10.5, 0.8, MMon.hangarWall, 14.5, 5.25, -16.2, monZone);
+  box(38, 3.0, 0.9, MMon.hangarWall, 0, 12.0, -16.2, monZone); // Upper fascia
+  // 3D Interior Steel Trusses & Overhead Amber Floodlights
+  for (let tz = -30; tz <= -18; tz += 4) {
+    box(36, 0.35, 0.35, MMon.darkMetal, 0, 10.2, tz, monZone);
+    box(0.35, 2.4, 0.35, MMon.darkMetal, -8, 11.4, tz, monZone, 0, 0, 0.3);
+    box(0.35, 2.4, 0.35, MMon.darkMetal, 8, 11.4, tz, monZone, 0, 0, -0.3);
   }
-  box(0.14, 2.8, 0.14, MMon.chrome, -0.9, 0, 1.08, monZone);
-  box(2.74, 1.44, 0.08, MMon.chrome, -0.9, 2.43, 1.2, monZone);
-  add(new THREE.PlaneGeometry(2.6, 1.3), MMon.slipBoard, -0.9, 3.15, 1.26, monZone);
+  for (let lx = -7; lx <= 7; lx += 7) add(new THREE.SphereGeometry(0.46, 12, 10), MMon.amberGlow, lx, 9.6, -19, monZone);
+  for (let bx = -14; bx <= 14; bx += 4.5) add(new THREE.CylinderGeometry(0.18, 0.18, 1.1, 10), MMon.yellowLine, bx, 0.55, -14.6, monZone);
+
+  // Nano Banana 3D-placed trees behind Montreal airport
+  const monTreeItems = [];
+  for (let tx = -42; tx <= 42; tx += 8) {
+    monTreeItems.push({ name: 'tree', p: [400 + tx, 0, -42 - (Math.abs(tx) % 5)], s: 7.5 + (Math.abs(tx) % 3) * 1.4 });
+  }
+  kit.sprites('montreal', treeDefs, monTreeItems, { tint: [1.0, 1.0, 1.0], desat: 0.05 });
+
+  const monPlane = build767(THREE, MMon, false);
+  monPlane.group.position.set(0, 2.4, -2);
+  monZone.add(monPlane.group);
+
+  // KG / LB Fuel Computer Kiosk
+  const kiosk = new THREE.Group(); kiosk.position.set(-3.2, 0, 4.2); monZone.add(kiosk);
+  add(new THREE.CylinderGeometry(0.14, 0.18, 1.45, 12), MMon.darkMetal, 0, 0.72, 0, kiosk);
+  box(2.55, 1.24, 0.20, MMon.darkMetal, 0, 1.85, 0, kiosk);
+  const kgMat = new THREE.MeshBasicMaterial({ map: kgTex });
+  const lbMat = new THREE.MeshBasicMaterial({ map: lbTex });
+  const fuelScreen = add(new THREE.PlaneGeometry(2.38, 1.08), kgMat, 0, 1.85, 0.11, kiosk);
+
+  // Fuel Truck + 3D Tank
+  const truck = new THREE.Group(); truck.position.set(4.8, 0, 3.6); truck.rotation.y = -0.35; monZone.add(truck);
+  box(1.9, 1.4, 2.1, MMon.yellowLine, 0, 0.9, 1.5, truck);
+  box(1.7, 0.6, 0.12, MMon.glass, 0, 1.25, 2.52, truck);
+  add(new THREE.CylinderGeometry(0.95, 0.95, 3.8, 18), MMon.whitePaint, 0, 1.35, -1.1, truck, Math.PI / 2, 0, 0);
+  for (const [wx, wz] of [[-0.95, 1.5], [0.95, 1.5], [-0.95, -1.8], [0.95, -1.8]]) {
+    add(new THREE.CylinderGeometry(0.42, 0.42, 0.26, 16), MMon.tire, wx, 0.42, wz, truck, 0, 0, Math.PI / 2);
+  }
+
+  const tankGroup = new THREE.Group(); tankGroup.position.set(-7.5, 0, 5.5); monZone.add(tankGroup);
+  add(new THREE.CylinderGeometry(1.05, 1.05, 2.4, 20), MMon.chrome, 0, 1.3, 0, tankGroup);
+  const fuelLevelMesh = add(new THREE.CylinderGeometry(0.94, 0.94, 2.1, 20), MMon.yellowLine, 0, 1.25, 0, tankGroup);
+  const vaporGroup = new THREE.Group(); vaporGroup.position.set(0, 2.6, 0); tankGroup.add(vaporGroup);
+  for (let i = 0; i < 6; i++) add(new THREE.SphereGeometry(0.18 + (i % 2) * 0.08, 10, 8), MMon.whitePaint, (i % 3 - 1) * 0.35, i * 0.28, 0, vaporGroup);
 
   // =========================================================================
-  // 3. COCKPIT ZONE [0, 0, 400]: Real Boeing 767 Flight Deck (Panoramic Sky + Dials + Yokes)
+  // ZONE 3: 360° 3D BOEING 767 COCKPIT & CABIN (0, 0, 400)
   // =========================================================================
-  const cokZone = new THREE.Group();
-  cokZone.position.set(0, 0, 400);
-  group.add(cokZone);
-  box(6.0, 0.2, 6.0, MCok.cockpitWall, 0, -0.2, 0, cokZone);
-  // Open panoramic rear/side windshield frame looking directly out at real sky & clouds!
-  box(5.6, 1.25, 0.25, MCok.cockpitWall, 0, 0, -1.5, cokZone); // low sill behind seats
-  box(5.6, 0.45, 0.40, MCok.cockpitWall, 0, 2.65, -1.35, cokZone); // overhead panel housing
-  // Overhead cockpit switch lights
-  for (let ox = -1.2; ox <= 1.2; ox += 0.4) {
-    box(0.16, 0.06, 0.18, MCok.windowGlow, ox, 2.62, -1.15, cokZone);
+  const cokZone = new THREE.Group(); cokZone.position.set(0, 0, 400); group.add(cokZone);
+  kit.sky(0, 400, 110, {
+    top: '#1e4e94', hor: '#a8d4ff', low: '#d9ecff',
+    cloudLit: '#ffffff', cloudDark: '#b2cbe6',
+    sun: [0.4, 0.7, 0.6], sunColor: [1.0, 0.94, 0.80], cover: 0.55, scale: 1.5, sunGlow: 1.0,
+  });
+
+  box(3.8, 0.16, 5.2, MCok.leather, 0, 0.0, 0, cokZone);
+  box(3.4, 0.50, 0.90, MCok.leather, 0, 1.08, -0.85, cokZone);
+  box(3.6, 0.14, 1.00, MCok.darkMetal, 0, 1.36, -0.85, cokZone);
+  box(0.24, 3.1, 4.4, MCok.darkMetal, -1.78, 1.55, 0, cokZone);
+  box(0.24, 3.1, 4.4, MCok.darkMetal, 1.78, 1.55, 0, cokZone);
+  box(3.6, 0.26, 2.2, MCok.darkMetal, 0, 3.12, -0.35, cokZone);
+
+  for (let r = 0; r < 2; r++) for (let c = -4; c <= 4; c++) {
+    box(0.025, 0.045, 0.025, MCok.chrome, c * 0.22, 2.98, -0.55 + r * 0.26, cokZone);
   }
-  // Angled windshield mullions (center + side pillars, sky completely visible through!)
-  box(0.12, 1.65, 0.16, MCok.cockpitWall, 0, 1.25, -1.45, cokZone);
-  box(0.18, 1.65, 0.22, MCok.cockpitWall, -2.1, 1.25, -1.35, cokZone, [0, 0, -0.18]);
-  box(0.18, 1.65, 0.22, MCok.cockpitWall,  2.1, 1.25, -1.35, cokZone, [0, 0,  0.18]);
-  // Pilot seats with headrests
-  for (const sx of [-0.58, 0.58]) {
-    box(0.80, 0.42, 0.80, MCok.seatCloth, sx, 0.35, -0.2, cokZone);
-    box(0.74, 1.25, 0.18, MCok.seatCloth, sx, 0.76, -0.58, cokZone);
-    box(0.42, 0.32, 0.16, MCok.darkMetal, sx, 1.92, -0.58, cokZone);
+  box(0.14, 1.85, 0.14, MCok.leather, 0, 2.30, -1.25, cokZone, -0.22, 0, 0);
+  box(0.16, 1.95, 0.16, MCok.leather, -1.55, 2.30, -1.10, cokZone, -0.22, 0, -0.14);
+  box(0.16, 1.95, 0.16, MCok.leather, 1.55, 2.30, -1.10, cokZone, -0.22, 0, 0.14);
+  // Pilot seats with headrests & shoulder bolsters (placed well BEHIND pilots at z = -0.82)
+  for (const sx of [-0.62, 0.62]) {
+    box(0.76, 0.84, 0.20, MCok.leather, sx, 0.96, -0.82, cokZone);
+    box(0.42, 0.26, 0.18, MCok.leather, sx, 1.56, -0.82, cokZone);
+    box(0.05, 0.22, 0.05, MCok.chrome, sx - 0.10, 1.38, -0.82, cokZone);
+    box(0.05, 0.22, 0.05, MCok.chrome, sx + 0.10, 1.38, -0.82, cokZone);
   }
-  // Real Boeing Control Yokes (columns + U-shaped horns)
-  for (const sx of [-0.58, 0.58]) {
-    add(new THREE.CylinderGeometry(0.045, 0.055, 0.95, 10), MCok.chrome, sx, 0.72, 0.50, cokZone);
-    box(0.46, 0.08, 0.07, MCok.darkMetal, sx, 1.15, 0.50, cokZone);
-    box(0.07, 0.20, 0.07, MCok.darkMetal, sx - 0.20, 1.19, 0.50, cokZone);
-    box(0.07, 0.20, 0.07, MCok.darkMetal, sx + 0.20, 1.19, 0.50, cokZone);
+  // Center pedestal cupholder + coffee cup
+  add(new THREE.CylinderGeometry(0.09, 0.07, 0.18, 12), MCok.whitePaint, -0.20, 0.94, 0.16, cokZone);
+  add(new THREE.CylinderGeometry(0.095, 0.095, 0.08, 12), MCok.yellowLine, -0.20, 0.95, 0.16, cokZone);
+
+  add(new THREE.PlaneGeometry(0.40, 0.40), new THREE.MeshBasicMaterial({ map: gaugeLTex }), -0.24, 1.18, -0.36, cokZone);
+  add(new THREE.PlaneGeometry(0.40, 0.40), new THREE.MeshBasicMaterial({ map: gaugeRTex }), 0.24, 1.18, -0.36, cokZone);
+  const needleL = new THREE.Group(); needleL.position.set(-0.24, 1.18, -0.34); cokZone.add(needleL);
+  box(0.025, 0.14, 0.02, MCok.redLedOn, 0, 0.055, 0, needleL);
+  const needleR = new THREE.Group(); needleR.position.set(0.24, 1.18, -0.34); cokZone.add(needleR);
+  box(0.025, 0.14, 0.02, MCok.redLedOn, 0, 0.055, 0, needleR);
+
+  const warnLampL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), MCok.redLedOn);
+  warnLampL.position.set(-0.56, 1.48, -0.35); cokZone.add(warnLampL);
+  const warnLampR = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 12), MCok.redLedOff);
+  warnLampR.position.set(0.56, 1.48, -0.35); cokZone.add(warnLampR);
+
+  const eicasOnMat = new THREE.MeshBasicMaterial({ map: eicasArtTex });
+  const eicasScreens = [];
+  const eicasXs = [-1.26, -0.78, 0.78, 1.26];
+  for (let i = 0; i < 4; i++) {
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.30), eicasOnMat);
+    scr.position.set(eicasXs[i], 1.18, -0.36);
+    cokZone.add(scr);
+    eicasScreens.push(scr);
   }
-  // Glareshield & Main Instrument Panel (full width 1024x256 dials + EICAS)
-  box(4.2, 0.85, 0.78, MCok.cockpitWall, 0, 0, 1.05, cokZone);
-  box(4.3, 0.10, 0.92, MCok.darkMetal, 0, 0.85, 1.02, cokZone);
-  const dashOn  = add(new THREE.PlaneGeometry(3.2, 0.78), MCok.dashBoard, 0, 0.82, 0.65, cokZone, [-0.32, 0, 0]);
-  const dashOff = add(new THREE.PlaneGeometry(3.2, 0.78), MCok.screenOff, 0, 0.815, 0.645, cokZone, [-0.32, 0, 0]);
-  // Master Caution / Warning red lamps on glareshield
-  const almLeft  = box(0.28, 0.14, 0.12, MCok.alarmOn, -0.75, 0.96, 0.95, cokZone);
-  const almRight = box(0.28, 0.14, 0.12, MCok.alarmOn,  0.75, 0.96, 0.95, cokZone);
+
+  box(0.88, 0.72, 1.20, MCok.leather, 0, 0.56, 0.02, cokZone);
+  for (const tx of [-0.14, -0.02]) {
+    box(0.04, 0.24, 0.06, MCok.chrome, tx, 1.04, -0.22, cokZone, 0.25, 0, 0);
+    box(0.09, 0.06, 0.09, MCok.darkMetal, tx, 1.16, -0.18, cokZone);
+  }
+  const pumpSwitch = new THREE.Group(); pumpSwitch.position.set(0.22, 0.94, -0.16); cokZone.add(pumpSwitch);
+  box(0.05, 0.16, 0.05, MCok.redLedOn, 0, 0.08, 0, pumpSwitch);
+
+  const clockGroup = new THREE.Group(); clockGroup.position.set(-0.98, 1.46, -0.36); cokZone.add(clockGroup);
+  add(new THREE.PlaneGeometry(0.30, 0.30), new THREE.MeshBasicMaterial({ map: clockTex }), 0, 0, 0, clockGroup);
+  const clockHand = new THREE.Group(); clockHand.position.set(0, 0, 0.02); clockGroup.add(clockHand);
+  box(0.02, 0.11, 0.01, MCok.darkMetal, 0, 0.045, 0, clockHand);
+
+  const manualGroup = new THREE.Group(); manualGroup.position.set(0.0, 0.96, 0.28); cokZone.add(manualGroup);
+  box(0.56, 0.08, 0.42, MCok.redStripe, 0, 0, 0, manualGroup);
+  const manualPage = box(0.50, 0.02, 0.36, MCok.paper, 0, 0.06, 0, manualGroup);
+
+  const yokeL = new THREE.Group(); yokeL.position.set(-0.72, 0.98, 0.08); cokZone.add(yokeL);
+  box(0.54, 0.08, 0.08, MCok.darkMetal, 0, 0.14, 0, yokeL);
+  box(0.08, 0.22, 0.08, MCok.darkMetal, -0.23, 0.05, 0, yokeL);
+  box(0.08, 0.22, 0.08, MCok.darkMetal, 0.23, 0.05, 0, yokeL);
+  const yokeR = yokeL.clone(); yokeR.position.set(0.72, 0.98, 0.08); cokZone.add(yokeR);
+
+  const cabGroup = new THREE.Group(); cabGroup.position.set(0, 0, 6.2); cokZone.add(cabGroup);
+  box(3.8, 0.15, 4.0, MCok.leather, 0, 0, 0, cabGroup);
+  for (const sx of [-1.05, 1.05]) for (const sz of [-0.9, 0.5]) box(0.72, 0.92, 0.56, MCok.redStripe, sx, 0.55, sz, cabGroup);
+  add(new THREE.PlaneGeometry(1.5, 0.60), new THREE.MeshBasicMaterial({ map: c69Tex }), 0, 2.25, -1.5, cabGroup);
 
   // =========================================================================
-  // 4. GIMLI RUNWAY ZONE [-400, 0, 0]: Bright runway + crisp 767 + orange sparks
+  // ZONE 4: GLIDER OVER GREEN HILLS (0, 0, -400)
   // =========================================================================
-  const gimZone = new THREE.Group();
-  gimZone.position.set(-400, 0, 0);
-  group.add(gimZone);
-  box(160, 0.4, 220, MGim.grass, 0, -0.45, 0, gimZone);
-  box(18, 0.4, 200, MGim.asphalt, 0, -0.38, 0, gimZone);
-  for (let z = -80; z <= 80; z += 9) box(0.32, 0.02, 4.5, MGim.lineWhite, 0, 0.02, z, gimZone);
-  for (const cz of [-10, -2, 6, 14]) {
-    add(new THREE.ConeGeometry(0.25, 0.68, 12), MGim.coneOrange, 6.2, 0.34, cz, gimZone);
-    add(new THREE.ConeGeometry(0.25, 0.68, 12), MGim.coneOrange, -6.2, 0.34, cz, gimZone);
-    add(new THREE.SphereGeometry(0.14, 10, 8), MGim.windowGlow, 8.8, 0.18, cz, gimZone);
-    add(new THREE.SphereGeometry(0.14, 10, 8), MGim.windowGlow, -8.8, 0.18, cz, gimZone);
+  const gliZone = new THREE.Group(); gliZone.position.set(0, 0, -400); group.add(gliZone);
+  kit.sky(0, -400, 220, {
+    top: '#286ac2', hor: '#bfe2ff', low: '#9ad0a4',
+    cloudLit: '#ffffff', cloudDark: '#c0d6ee',
+    sun: [0.55, 0.74, 0.42], sunColor: [1.0, 0.94, 0.76], cover: 0.45, scale: 1.3, sunGlow: 1.2,
+  });
+  box(160, 0.2, 160, MGli.grass, 0, -4.5, 0, gliZone);
+  for (let hx = -36; hx <= 36; hx += 18) {
+    add(new THREE.SphereGeometry(14, 18, 12), MGli.foliageA, hx, -9.5, -24 - Math.abs(hx) * 0.3, gliZone);
   }
-  box(2.0, 0.85, 4.2, MGim.carBlue, 7.6, 0.25, -4, gimZone, [0, -0.15, 0]);
-  box(1.5, 0.62, 1.9, MGim.darkGlass, 7.6, 1.05, -4, gimZone, [0, -0.15, 0]);
-  box(2.0, 0.85, 4.2, MGim.carRed, -7.8, 0.25, 6, gimZone, [0, 0.18, 0]);
-  box(1.5, 0.62, 1.9, MGim.darkGlass, -7.8, 1.05, 6, gimZone, [0, 0.18, 0]);
+  const gliderGroup = new THREE.Group(); gliderGroup.position.set(0, 3.6, 0); gliZone.add(gliderGroup);
+  add(new THREE.CylinderGeometry(0.32, 0.16, 6.6, 16), MGli.whitePaint, 0, 0, 0, gliderGroup, Math.PI / 2, 0, 0);
+  box(14.5, 0.10, 1.15, MGli.whitePaint, 0, 0.12, 0.4, gliderGroup);
+  box(0.12, 1.35, 0.9, MGli.redStripe, 0, 0.65, -2.9, gliderGroup);
 
-  const planeGim = makeBoeing767(THREE, MGim);
-  gimZone.add(planeGim.group);
+  // =========================================================================
+  // ZONE 5: 360° 3D GIMLI AIRBASE RACETRACK & EVAC (-400, 0, 0)
+  // =========================================================================
+  const gimZone = new THREE.Group(); gimZone.position.set(-400, 0, 0); group.add(gimZone);
+  kit.sky(-400, 0, 260, {
+    top: '#3f4c84', hor: '#ff9d66', low: '#7c6278',
+    cloudLit: '#ffd4a8', cloudDark: '#7a6484',
+    sun: [0.42, 0.30, -0.86], sunColor: [1.0, 0.74, 0.38], cover: 0.46, scale: 1.25, sunGlow: 1.65,
+  });
 
-  // Sharp fiery-orange spark streaks + glowing scrape line
-  const sparkGroup = new THREE.Group();
-  const sparks = [];
-  for (let i = 0; i < 48; i++) {
-    const mat = (i % 3 === 0) ? MGim.sparkCore : MGim.sparkOrange;
-    const sp = add(new THREE.BoxGeometry(0.035, 0.035, 0.75 + (i % 3) * 0.35), mat, 0, 0.15, 0, sparkGroup);
-    sparks.push({ m: sp, seed: i * 1.37 });
+  box(38, 0.2, 220, MGim.asphalt, 0, -0.1, -40, gimZone);
+  box(140, 0.18, 220, MGim.grass, -89, -0.12, -40, gimZone);
+  box(140, 0.18, 220, MGim.grass, 89, -0.12, -40, gimZone);
+
+  for (let z = -110; z <= 38; z += 9) box(0.45, 0.03, 4.8, MGim.stripeWhite, 0, 0.02, z, gimZone);
+  for (let z = -90; z <= 34; z += 4) {
+    const kMat = (Math.floor(z / 4) % 2 === 0) ? MGim.redStripe : MGim.stripeWhite;
+    box(1.1, 0.12, 3.9, kMat, -18.5, 0.06, z, gimZone);
+    box(1.1, 0.12, 3.9, kMat, 18.5, 0.06, z, gimZone);
   }
-  box(0.22, 0.03, 9.0, MGim.sparkOrange, 0, 0.02, -4.5, sparkGroup);
-  gimZone.add(sparkGroup);
-
-  const banner = new THREE.Group();
-  banner.position.set(0, 3.6, -2.5);
-  box(4.8, 1.6, 0.08, MGim.chrome, 0, -0.8, -0.05, banner);
-  add(new THREE.PlaneGeometry(4.6, 1.45), MGim.bannerBoard, 0, 0, 0.01, banner);
-  gimZone.add(banner);
-
-  function update(t) {
-    rig.update(t);
-    kit.update(t);
-    sky.u.uT.value = t * 1.1;
-
-    if (t < 11.0) {
-      planeSky.group.position.set(0, 0, -1.5 + t * 0.25);
-      planeSky.group.rotation.set(0.05, 0, -0.04);
-      planeSky.rearGear.visible = false;
-      planeSky.noseGear.visible = false;
-      skySlip.visible = false;
-    } else if (t < 14.0) {
-      const u = Math.max(0, (t - 11.0) / 2.5);
-      planeSky.group.position.set(0, -1.5 + u * 4.5, -4 + u * 6);
-      planeSky.group.rotation.set(-0.24, 0, 0);
-      planeSky.rearGear.visible = true;
-      planeSky.noseGear.visible = true;
-      skySlip.visible = false;
-    } else if (t < 37.6) {
-      planeSky.group.position.set(0, 1.5, 0);
-      planeSky.group.rotation.set(0.08, 0, 0);
-      planeSky.rearGear.visible = true;
-      planeSky.noseGear.visible = true;
-      planeSky.noseGear.rotation.x = -0.75;
-      skySlip.visible = false;
-    } else if (t < 41.2) {
-      const u = (t - 37.6) / 3.4;
-      planeSky.group.position.set(0, 2.5 - u * 4.2, -2 + u * 4);
-      planeSky.group.rotation.set(0.16, -0.26, 0.42);
-      planeSky.rearGear.visible = true;
-      planeSky.noseGear.visible = true;
-      planeSky.noseGear.rotation.x = -0.75;
-      skySlip.visible = false;
-    } else {
-      planeSky.group.position.set(-0.6, 0.4, 0);
-      planeSky.group.rotation.set(-0.04, 0.15, -0.05);
-      planeSky.rearGear.visible = false;
-      planeSky.noseGear.visible = false;
-      skySlip.visible = (t >= 54.4);
-    }
-
-    const blackout = (t >= 21.05);
-    dashOn.visible = !blackout;
-    dashOff.visible = blackout;
-    const blink = (Math.sin(t * 14) > 0);
-    const almL = (t >= 13.4 && t < 21.1) && blink;
-    const almR = (t >= 17.8 && t < 21.1) && blink;
-    almLeft.visible = almL;
-    almRight.visible = almR;
-    if (rig.lights && rig.lights.alarm) rig.lights.alarm.power = (almL || almR) ? 6.2 : 0.0;
-    if (rig.lights && rig.lights.dash)  rig.lights.dash.power  = blackout ? 0.0 : 2.2;
-
-    if (t < 34.5) {
-      planeGim.group.position.set(0, 14, -55);
-      planeGim.group.rotation.set(0.08, 0, 0);
-      planeGim.noseGear.rotation.x = -0.7;
-      sparkGroup.visible = false;
-      banner.visible = false;
-    } else if (t < 47.0) {
-      const u = Math.max(0, Math.min(1, (t - 40.5) / 6.3));
-      const zPos = -24 + u * 28;
-      const touch = Math.max(0, Math.min(1, (t - 42.2) / 1.2));
-      const yPos = 4.2 * (1 - touch) + 1.42 * touch;
-      planeGim.group.position.set(0, yPos, zPos);
-      planeGim.group.rotation.set(touch * 0.14, 0, 0);
-      planeGim.noseGear.rotation.x = -1.45 * touch;
-
-      const sparking = (t >= 42.4 && t <= 46.9);
-      sparkGroup.visible = sparking;
-      sparkGroup.position.set(0, 0.06, zPos + 6.4);
-      if (sparking) {
-        sparks.forEach((s, idx) => {
-          const ph = (t * 9 + s.seed) % 1;
-          const side = (idx % 2 === 0 ? 1 : -1);
-          s.m.position.set(
-            side * (0.25 + ph * 2.6) + Math.sin(idx * 3.1 + t * 20) * 0.35,
-            ph * (0.85 + (idx % 4) * 0.3),
-            -ph * 5.8
-          );
-          s.m.rotation.set(-0.25 + ph * 0.4, side * 0.35, 0);
-        });
-      }
-      if (rig.lights && rig.lights.sparks) {
-        rig.lights.sparks.power = sparking ? 7.5 : 0.0;
-        rig.lights.sparks.pos[0] = -400;
-        rig.lights.sparks.pos[2] = zPos + 6.4;
-      }
-      banner.visible = false;
-    } else {
-      planeGim.group.position.set(0, 1.42, -5.0);
-      planeGim.group.rotation.set(0.14, 0, 0);
-      planeGim.noseGear.rotation.x = -1.45;
-      sparkGroup.visible = false;
-      banner.visible = (t >= 47.0 && t <= 54.6);
-      if (rig.lights && rig.lights.sparks) rig.lights.sparks.power = 0.0;
-    }
+  for (let z = -80; z <= 32; z += 8) {
+    box(0.24, 1.35, 0.24, MGim.whitePaint, -20.5, 0.65, z, gimZone);
+    box(0.24, 1.35, 0.24, MGim.whitePaint, 20.5, 0.65, z, gimZone);
   }
-  update(0);
+  box(0.14, 0.14, 112, MGim.whitePaint, -20.5, 1.05, -24, gimZone);
+  box(0.14, 0.14, 112, MGim.whitePaint, 20.5, 1.05, -24, gimZone);
 
-  const look = opts.post ? createPost(THREE, rig, opts.post) : undefined;
-  if (look && opts.post.shade) {
-    look.shading = createRigShade(THREE, rig, opts.post.shade);
+  // Rolling 3D Distant Pine Hills around Horizon
+  for (let hx = -110; hx <= 110; hx += 28) {
+    add(new THREE.SphereGeometry(22, 16, 10), MGim.foliageA, hx, -8, -118 - (Math.abs(hx) % 15), gimZone);
+  }
+
+  // 3D Wooden Bleachers on Left Side + Traffic Cones
+  for (let tier = 0; tier < 3; tier++) {
+    box(1.4, 0.45, 18, MGim.wood, -23.5 - tier * 1.4, 0.6 + tier * 0.7, -8, gimZone);
+  }
+  for (let cz = -16; cz <= 12; cz += 7) {
+    add(new THREE.ConeGeometry(0.28, 0.75, 10), MGim.redStripe, -16.5, 0.38, cz, gimZone);
+    add(new THREE.ConeGeometry(0.28, 0.75, 10), MGim.redStripe, 16.5, 0.38, cz, gimZone);
+  }
+
+  // Nano Banana 3D-placed trees framing both sides
+  const gimTreeItems = [];
+  for (let tz = -85; tz <= 25; tz += 11) {
+    gimTreeItems.push({ name: 'tree', p: [-426 - (Math.abs(tz) % 5), 0, tz], s: 7.4 + (Math.abs(tz) % 3) * 1.3 });
+    gimTreeItems.push({ name: 'tree', p: [-374 + (Math.abs(tz) % 5), 0, tz], s: 7.0 + (Math.abs(tz + 3) % 3) * 1.3 });
+  }
+  kit.sprites('gimli', treeDefs, gimTreeItems, { tint: [1.0, 1.0, 1.0], desat: 0.05 });
+
+  // Spike-Effect-Grade 3D Control Tower with Catwalk Railing, Recessed Windows & Radar Mast
+  box(4.8, 12.5, 4.8, MGim.hangarWall, -28, 6.2, -55, gimZone);
+  box(7.6, 0.45, 7.6, MGim.darkMetal, -28, 12.1, -55, gimZone); // Catwalk deck
+  box(7.8, 0.10, 0.10, MGim.darkMetal, -28, 12.9, -51.2, gimZone); // Railing bar
+  box(6.2, 2.4, 6.2, MGim.darkMetal, -28, 13.4, -55, gimZone);
+  for (const wx of [-2.0, 0, 2.0]) box(1.3, 1.6, 6.35, MGim.amberGlow, -28 + wx, 13.4, -55, gimZone);
+  box(7.4, 0.6, 7.4, MGim.darkMetal, -28, 14.9, -55, gimZone);
+  add(new THREE.CylinderGeometry(0.12, 0.16, 3.2, 8), MGim.chrome, -28, 16.6, -55, gimZone);
+
+  // GIMLI • AIRBASE Gantry Sign (trackside left so it never clips the 767)
+  const gimSignGroup = new THREE.Group();
+  gimSignGroup.position.set(-14.8, 0, -15.5);
+  gimSignGroup.rotation.y = 0.42;
+  gimZone.add(gimSignGroup);
+  box(0.26, 4.4, 0.26, MGim.darkMetal, -3.5, 2.2, 0, gimSignGroup);
+  box(0.26, 4.4, 0.26, MGim.darkMetal, 3.5, 2.2, 0, gimSignGroup);
+  box(7.8, 2.15, 0.24, MGim.darkMetal, 0, 4.2, 0, gimSignGroup);
+  add(new THREE.PlaneGeometry(7.5, 1.95), new THREE.MeshBasicMaterial({ map: gimSignTex }), 0, 4.2, 0.14, gimSignGroup);
+
+  // 4 Real 3D Multi-Part Sculpted Race Cars
+  const raceCarColors = ['#ef4444', '#2563eb', '#eab308', '#10b981'];
+  const raceCars = [];
+  for (let i = 0; i < 4; i++) {
+    const cMat = kit.surface('gimli', raceCarColors[i], { gloss: 68, spec: 0.55, grime: 0.08 });
+    const car = buildRaceCar(THREE, MGim, cMat);
+    car.position.set(-5.2 + i * 3.5, 0, -10 + (i % 2) * 5.2);
+    gimZone.add(car); raceCars.push(car);
+  }
+
+  const flagGroup = new THREE.Group(); flagGroup.position.set(-13.2, 0.0, 4.5); gimZone.add(flagGroup);
+  add(new THREE.CylinderGeometry(0.05, 0.05, 2.0, 10), MGim.chrome, 0, 1.0, 0, flagGroup);
+  add(new THREE.PlaneGeometry(1.45, 0.95), new THREE.MeshBasicMaterial({ map: checkTex, side: THREE.DoubleSide }), 0.72, 1.65, 0, flagGroup);
+
+  const gimPlane = build767(THREE, MGim, true);
+  gimPlane.group.position.set(0, 14, -95);
+  gimZone.add(gimPlane.group);
+
+  const sparksGroup = new THREE.Group(); sparksGroup.position.set(0, 0.22, 12.2); gimZone.add(sparksGroup);
+  const sparkM = [];
+  for (let i = 0; i < 36; i++) {
+    const sp = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.075, 1.55 + (i % 3) * 0.5, 6),
+      new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xffb703 : 0xfb5607 })
+    );
+    sp.position.set(((i % 7) - 3) * 0.65, 0.08 + (i % 4) * 0.16, -(i % 5) * 0.95);
+    sp.rotation.x = Math.PI * 0.44;
+    sp.rotation.z = ((i % 5) - 2) * 0.32;
+    sparksGroup.add(sp); sparkM.push(sp);
+  }
+  const slideGroup = new THREE.Group(); slideGroup.position.set(2.4, 0, 2.2); gimZone.add(slideGroup);
+  box(1.5, 0.14, 4.2, MGim.yellowLine, 0, 1.0, 0, slideGroup, 0.52, 0, 0);
+  for (let p = 0; p < 5; p++) add(new THREE.SphereGeometry(0.55, 12, 10), MGim.whitePaint, (p - 2) * 0.5, 0.45, -1.5, slideGroup);
+  const endSign = new THREE.Group(); endSign.position.set(-2.5, 5.4, -7.5); endSign.rotation.y = 0.42; gimZone.add(endSign);
+  box(5.6, 2.35, 0.22, MGim.darkMetal, 0, 0, 0, endSign);
+  add(new THREE.PlaneGeometry(5.35, 2.15), new THREE.MeshBasicMaterial({ map: c69Tex }), 0, 0, 0.12, endSign);
+
+  // =========================================================================
+  // ZONE 0: SKY FLIGHT (0, 0, 0)
+  // =========================================================================
+  const skyZone = new THREE.Group(); group.add(skyZone);
+  kit.sky(0, 0, 190, {
+    top: '#1e5099', hor: '#a8d6ff', low: '#d8ecff',
+    cloudLit: '#ffffff', cloudDark: '#b8d0ea',
+    sun: [0.55, 0.72, 0.42], sunColor: [1.0, 0.94, 0.80], cover: 0.55, scale: 1.4, sunGlow: 1.1,
+  });
+  const skyPlane = build767(THREE, MSca, true);
+  skyZone.add(skyPlane.group);
+  for (let i = 0; i < 16; i++) {
+    const cl = add(new THREE.IcosahedronGeometry(3.2 + (i % 3) * 1.4, 1), MSca.whitePaint, ((i * 19) % 70) - 35, -7.5 - (i % 3) * 1.8, ((i * 23) % 70) - 35, skyZone);
+    cl.scale.set(1.8, 0.55, 1.3);
   }
 
   return {
-    name: 'gimli_glider_pbr',
     group,
-    lightDir,
-    skyColor: '#7a92b8',
-    marks: { center: [0, 0] },
-    points: {},
-    bounds: { x: [-460, 460], z: [-60, 460] },
-    casters: [],
-    uniforms: SH,
-    update,
-    rig,
-    look,
+    name: 'gimli_31shot_bean_pbr',
+    update(t) {
+      rig.update(t);
+      kit.update(t);
+      const tilt = t < 5.9 ? Math.sin(t * 2.1) * 0.12 : 0;
+      scaleBeam.rotation.z = tilt; panL.rotation.z = -tilt; panR.rotation.z = -tilt;
+      monPlane.group.position.z = (t >= 5.8 && t < 13.5) ? -12 + (t - 5.8) * 1.4 : -2;
+      skyPlane.group.rotation.z = (t >= 38.5 && t < 41.0) ? Math.sin((t - 38.5) * 1.4) * 0.42 : 0;
+      skyPlane.fans.forEach(f => { f.rotation.z += (t < 19.5 || t >= 58.95) ? 0.35 : 0.02; });
+      monPlane.fans.forEach(f => { f.rotation.z += 0.35; });
+      fuelScreen.material = (t >= 8.95 && t < 13.5) ? lbMat : kgMat;
+      if (t >= 11.4 && t < 13.5) {
+        const drop = Math.min(1, (t - 11.4) / 1.5);
+        fuelLevelMesh.scale.y = 1.0 - drop * 0.55;
+        fuelLevelMesh.position.y = 1.25 - drop * 0.55;
+        vaporGroup.position.y = 2.6 + Math.sin(t * 6) * 0.2;
+      }
+      const nRot = t < 0.75 ? (t / 0.75) * 1.15 : 1.15;
+      needleL.rotation.z = nRot; needleR.rotation.z = nRot;
+      warnLampL.material = (t >= 13.5 && Math.sin(t * 14) > 0) ? MCok.redLedOn : MCok.redLedOff;
+      warnLampR.material = (t >= 17.7 && Math.sin(t * 14 + 1) > 0) ? MCok.redLedOn : MCok.redLedOff;
+      pumpSwitch.rotation.x = t >= 16.5 ? -0.45 : 0.45;
+      clockHand.rotation.z = -t * 2.5;
+      manualPage.rotation.z = (t >= 22.4 && t < 24.4) ? Math.sin(t * 10) * 0.35 : 0;
+      for (let i = 0; i < 4; i++) {
+        const offAt = 21.3 + i * 0.28;
+        eicasScreens[i].material = (t >= offAt && t < 47.0) ? MCok.eicasOff : eicasOnMat;
+      }
+      if (t >= 37.7 && t < 43.2) {
+        const bank = Math.sin((t - 37.7) * 1.4) * 0.48;
+        yokeL.rotation.z = bank; yokeR.rotation.z = bank;
+      } else { yokeL.rotation.z = 0; yokeR.rotation.z = 0; }
+      gliderGroup.rotation.z = Math.sin(t * 1.3) * 0.14;
+      flagGroup.rotation.z = Math.sin(t * 6.5) * 0.18;
+      if (t >= 31.0 && t < 40.3) {
+        raceCars.forEach((c, i) => {
+          c.position.x = -5.2 + i * 3.5;
+          c.position.z = -12 + ((t - 31.0) * (3.5 + i * 0.6)) % 18;
+        });
+      } else if (t >= 40.3) {
+        raceCars.forEach((c, i) => {
+          c.position.x = (i < 2 ? -13.5 : 13.5);
+          c.position.z = -14 + (i % 2) * 8;
+        });
+      }
+      if (t >= 40.3 && t < 43.3) {
+        const u = (t - 40.3) / 3.0;
+        gimPlane.group.position.set(0, 12.0 - u * 8.5, -55 + u * 55);
+        gimPlane.group.rotation.z = 0.42 * (1 - u);
+        gimPlane.group.rotation.y = -0.18 * (1 - u);
+        gimPlane.group.rotation.x = -0.06;
+        gimPlane.noseGear.scale.setScalar(1);
+      } else if (t >= 43.3 && t < 49.0) {
+        const u = Math.min(1, (t - 43.3) / 4.2);
+        gimPlane.group.position.set(0, 1.55, -18 + u * 16);
+        gimPlane.group.rotation.set(0.08, 0, 0);
+        gimPlane.noseGear.scale.setScalar(0.001);
+        sparksGroup.position.set(0, 0.22, gimPlane.group.position.z + 9.2);
+        sparksGroup.visible = t < 47.4;
+        sparkM.forEach((sp, i) => { sp.position.z = -((t * 16 + i * 0.9) % 4.5); });
+      } else if (t >= 49.0) {
+        gimPlane.group.position.set(0, 1.55, -2.0);
+        gimPlane.group.rotation.set(0.05, 0, 0);
+        gimPlane.noseGear.scale.setScalar(0.001);
+        sparksGroup.visible = false;
+      } else {
+        gimPlane.group.position.set(0, 14.0, -95.0);
+        gimPlane.group.rotation.set(0, 0, 0);
+        gimPlane.noseGear.scale.setScalar(1);
+        sparksGroup.visible = false;
+      }
+      slideGroup.visible = t >= 49.0;
+      endSign.visible = t >= 51.0;
+    },
   };
 }
-
-export default { buildSet };

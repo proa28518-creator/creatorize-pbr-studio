@@ -1,60 +1,42 @@
 {
-  "_doc": "c01_pilot_captain | كابتن طيار (Airline Captain) | الطيران والبحار",
+  "_doc": "Bean Cast: Captain (Blue capsule + Pilot hat)",
   "id": "inspector",
-  "head": {},
+  "head": {
+    "colour": "#2563eb",
+    "skin": "#2563eb",
+    "rim": 0.18
+  },
   "face": {
-    "eyeSize": 1.0,
+    "eyeSize": 1.05,
     "browThick": 1.25,
     "mouthWidth": 1.0
   },
   "hair": {
-    "style": "short",
-    "colour": "#3a3430",
-    "seed": 1
+    "style": "bald"
   },
   "hat": {
     "kind": "officer",
-    "crownLit": "#20304a",
-    "crownDark": "#142034",
-    "band": "#101622"
+    "crownLit": "#1e3a8a",
+    "crownDark": "#172554",
+    "band": "#0f172a"
   },
   "torso": {
     "body": {
       "build": "medium",
-      "W": 0.8,
-      "H": 0.92,
-      "band": 0.1
+      "W": 0.82,
+      "H": 0.95,
+      "band": 0.08
     },
     "outfit": {
-      "layers": [
-        {
-          "t": "shirt",
-          "color": "#f4f6f8",
-          "collar": "point"
-        },
-        {
-          "t": "tie",
-          "color": "#1a2840"
-        },
-        {
-          "t": "jacket",
-          "color": "#1d2c44",
-          "buttons": 4,
-          "buttonColor": "#d9b24c"
-        }
-      ],
-      "trousers": "#182234"
+      "color": "#2563eb",
+      "trousers": "#2563eb"
     }
   },
   "limbs": {
-    "legLen": 1.3,
-    "armLen": 0.95,
-    "width": 0.06,
-    "handR": 0.06
+    "legLen": 1.15,
+    "armLen": 0.9,
+    "width": 0.065,
+    "handR": 0.065
   },
-  "hide": [],
-  "facialHair": {
-    "kind": "moustache",
-    "colour": "#3a3430"
-  }
+  "hide": []
 }

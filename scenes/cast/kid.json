@@ -1,47 +1,39 @@
 {
-  "_doc": "c87_kid_boy_curious | طفل فضولي (Curious Kid Boy) | العائلة والأعمار",
+  "_doc": "Bean Cast: Kid (Red capsule, no accessory)",
   "id": "townsperson",
-  "head": {},
+  "head": {
+    "colour": "#ef4444",
+    "skin": "#ef4444",
+    "rim": 0.18
+  },
   "face": {
-    "eyeSize": 1.06,
+    "eyeSize": 1.05,
     "browThick": 1.25,
     "mouthWidth": 1.0
   },
   "hair": {
-    "style": "messy",
-    "colour": "#3c2a1e",
-    "seed": 87
+    "style": "bald"
   },
   "hat": {
     "kind": "none"
   },
   "torso": {
     "body": {
-      "build": "kid",
-      "W": 0.64,
-      "H": 0.58,
+      "build": "slim",
+      "W": 0.68,
+      "H": 0.78,
       "band": 0.08
     },
     "outfit": {
-      "layers": [
-        {
-          "t": "jumper",
-          "color": "#4287b8",
-          "pattern": {
-            "type": "stripes",
-            "color": "#f2f4f6",
-            "every": 0.16
-          }
-        }
-      ],
-      "trousers": "#3a5278"
+      "color": "#ef4444",
+      "trousers": "#ef4444"
     }
   },
   "limbs": {
-    "legLen": 0.72,
-    "armLen": 0.62,
-    "width": 0.052,
-    "handR": 0.052
+    "legLen": 0.95,
+    "armLen": 0.9,
+    "width": 0.065,
+    "handR": 0.065
   },
   "hide": []
 }

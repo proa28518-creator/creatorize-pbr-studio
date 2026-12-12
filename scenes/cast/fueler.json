@@ -1,53 +1,44 @@
 {
-  "_doc": "c70_delivery_courier | مندوب توصيل (Delivery Courier) | المهن اليومية",
+  "_doc": "Bean Cast: Ground Crew (Yellow capsule + Ear muffs)",
   "id": "engineer",
-  "head": {},
+  "head": {
+    "colour": "#eab308",
+    "skin": "#eab308",
+    "rim": 0.18
+  },
   "face": {
-    "eyeSize": 1.0,
+    "eyeSize": 1.05,
     "browThick": 1.25,
     "mouthWidth": 1.0
   },
   "hair": {
-    "style": "short",
-    "colour": "#2c2420",
-    "seed": 70
+    "style": "bald"
   },
   "hat": {
-    "kind": "ballcap",
-    "crown": "#2e7d52",
-    "bill": "#1f5939"
+    "kind": "headband",
+    "crown": "#f97316",
+    "stripe": "#111827",
+    "knot": false,
+    "width": 0.16,
+    "y": 0.22
   },
   "torso": {
     "body": {
-      "build": "slim",
-      "W": 0.66,
-      "H": 0.9,
-      "band": 0.13
+      "build": "medium",
+      "W": 0.82,
+      "H": 0.95,
+      "band": 0.08
     },
     "outfit": {
-      "layers": [
-        {
-          "t": "shirt",
-          "color": "#3c9665",
-          "collar": "point"
-        },
-        {
-          "t": "pocket",
-          "x": 0.42,
-          "y": 0.62,
-          "w": 0.18,
-          "h": 0.1,
-          "color": "#e8c448"
-        }
-      ],
-      "trousers": "#2d343a"
+      "color": "#eab308",
+      "trousers": "#eab308"
     }
   },
   "limbs": {
-    "legLen": 1.28,
-    "armLen": 0.95,
-    "width": 0.06,
-    "handR": 0.06
+    "legLen": 1.15,
+    "armLen": 0.9,
+    "width": 0.065,
+    "handR": 0.065
   },
   "hide": []
 }

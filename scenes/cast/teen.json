@@ -1,55 +1,39 @@
 {
-  "_doc": "c85_teen_boy_cap | شاب مراهق (Teenage Boy) | العائلة والأعمار",
+  "_doc": "Bean Cast: Passenger/Teen (Green capsule, no accessory)",
   "id": "passenger",
-  "head": {},
+  "head": {
+    "colour": "#10b981",
+    "skin": "#10b981",
+    "rim": 0.18
+  },
   "face": {
-    "eyeSize": 1.0,
+    "eyeSize": 1.05,
     "browThick": 1.25,
     "mouthWidth": 1.0
   },
   "hair": {
-    "style": "short",
-    "colour": "#382a20",
-    "seed": 85
+    "style": "bald"
   },
   "hat": {
-    "kind": "ballcap",
-    "crown": "#2c6e9c",
-    "bill": "#1e4e70",
-    "backwards": true
+    "kind": "none"
   },
   "torso": {
     "body": {
-      "build": "slim",
-      "W": 0.66,
-      "H": 0.9,
-      "band": 0.13
+      "build": "medium",
+      "W": 0.82,
+      "H": 0.95,
+      "band": 0.08
     },
     "outfit": {
-      "layers": [
-        {
-          "t": "jumper",
-          "color": "#d9543c",
-          "neckW": 0.42,
-          "neckD": 0.14
-        },
-        {
-          "t": "pocket",
-          "x": 0,
-          "y": 0.26,
-          "w": 0.44,
-          "h": 0.12,
-          "color": "#b8422e"
-        }
-      ],
-      "trousers": "#3f5a86"
+      "color": "#10b981",
+      "trousers": "#10b981"
     }
   },
   "limbs": {
-    "legLen": 1.1,
-    "armLen": 0.84,
-    "width": 0.06,
-    "handR": 0.06
+    "legLen": 1.15,
+    "armLen": 0.9,
+    "width": 0.065,
+    "handR": 0.065
   },
   "hide": []
 }
